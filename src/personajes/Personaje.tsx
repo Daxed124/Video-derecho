@@ -1,0 +1,117 @@
+import React from "react";
+import { FichaPersonaje, NombreCara, NombrePose, Punto } from "./tipos";
+import { POSES, Pose, HOMBRO_IZQ, HOMBRO_DER, TipoMano } from "./poses";
+import { Cara, LentesSVG } from "./caras";
+import { PeloAtras, PeloFrente, Barba, Gorra } from "./pelos";
+import { Ropa, Mochila, colorManga, esLarga } from "./ropa";
+import { ObjetoEnMano, EN_MANO } from "./accesorios";
+import { ELENCO } from "./elenco";
+
+const K = "#111";
+
+export interface PersonajeProps {
+  /** id del elenco ("lex", "juez"...) o una ficha propia */
+  quien: string | FichaPersonaje;
+  pose?: NombrePose | Pose;
+  cara?: NombreCara;
+  /** posición del centro de la cabeza */
+  x?: number;
+  y?: number;
+  escala?: number;
+  /** voltear para que mire a la izquierda */
+  espejo?: boolean;
+  /** 0..1: cierra los ojos */
+  parpadeo?: number;
+  /** desplazamiento vertical de la cabeza (rebote al hablar), en px */
+  rebote?: number;
+  /** quitar objeto en mano */
+  sinObjeto?: boolean;
+}
+
+const Brazo: React.FC<{ hombro: Punto; codo: Punto; mano: Punto; color: string; grueso?: boolean }> = ({ hombro, codo, mano, color, grueso }) => {
+  const pts = [hombro, codo, mano].map((p) => p.join(",")).join(" ");
+  const g = grueso ? 2 : 0;
+  return (
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <polyline points={pts} stroke={K} strokeWidth={16 + g} />
+      <polyline points={pts} stroke={color} strokeWidth={10 + g} />
+    </g>
+  );
+};
+
+const Mano: React.FC<{ p: Punto; tipo?: TipoMano; piel: string; dedo?: Punto }> = ({ p, tipo = "puño", piel, dedo }) => {
+  const [x, y] = p;
+  if (tipo === "palma") return <rect x={x - 9} y={y - 14} width={18} height={28} rx={7} fill={piel} stroke={K} strokeWidth={3} />;
+  return (
+    <>
+      {tipo === "dedo" && dedo && (
+        <>
+          <line x1={x} y1={y} x2={x + dedo[0]} y2={y + dedo[1]} stroke={K} strokeWidth={9} strokeLinecap="round" />
+          <line x1={x} y1={y} x2={x + dedo[0]} y2={y + dedo[1]} stroke={piel} strokeWidth={4} strokeLinecap="round" />
+        </>
+      )}
+      <circle cx={x} cy={y} r={9} fill={piel} stroke={K} strokeWidth={3} />
+    </>
+  );
+};
+
+export const Personaje: React.FC<PersonajeProps> = ({
+  quien, pose, cara, x = 0, y = 0, escala = 1, espejo = false, parpadeo = 0, rebote = 0, sinObjeto = false,
+}) => {
+  const f = typeof quien === "string" ? ELENCO[quien] : quien;
+  if (!f) throw new Error(`Personaje no existe: ${quien}`);
+  const P: Pose = typeof pose === "object" ? pose : POSES[pose ?? f.poseBase];
+  const c = cara ?? f.caraBase;
+  const manga = colorManga(f.ropa.tipo, f.ropa.color);
+  const larga = esLarga(f.ropa.tipo);
+  const objeto = sinObjeto ? undefined : f.accesorios.find((a) => EN_MANO.includes(a));
+  const piernaIni = larga ? 220 : 150;
+
+  return (
+    <g transform={`translate(${x} ${y}) scale(${espejo ? -escala : escala} ${escala})`}>
+      {/* sombra */}
+      <ellipse cx={0} cy={258} rx={56} ry={9} fill="#0000001A" />
+      {/* pelo trasero */}
+      <g transform={`translate(0 ${rebote})`}>
+        <PeloAtras estilo={f.pelo.estilo} color={f.pelo.color} />
+      </g>
+      {/* piernas */}
+      <g fill="none" strokeLinecap="round">
+        {[-1, 1].map((s) => {
+          const pts = `${10 * s},${piernaIni} ${12 * s},${Math.max(200, piernaIni)} ${14 * s},248`;
+          return (
+            <g key={s}>
+              <polyline points={pts} stroke={K} strokeWidth={17} />
+              <polyline points={pts} stroke={f.ropa.pantalon} strokeWidth={11} />
+            </g>
+          );
+        })}
+      </g>
+      <ellipse cx={-19} cy={252} rx={14} ry={7} fill={K} />
+      <ellipse cx={19} cy={252} rx={14} ry={7} fill={K} />
+      {/* torso */}
+      <Ropa tipo={f.ropa.tipo} color={f.ropa.color} detalle={f.ropa.detalle} />
+      {f.accesorios.includes("mochila") && <Mochila />}
+      {/* brazos */}
+      <Brazo hombro={HOMBRO_IZQ} codo={P.izq[0]} mano={P.izq[1]} color={manga} grueso={larga} />
+      <Brazo hombro={HOMBRO_DER} codo={P.der[0]} mano={P.der[1]} color={manga} grueso={larga} />
+      {/* cabeza */}
+      <g transform={`translate(0 ${rebote})`}>
+        <circle cx={0} cy={0} r={38} fill={f.piel} stroke={K} strokeWidth={4} />
+        {f.accesorios.includes("barba") && (
+          <>
+            <Barba color={f.pelo.color} piel={f.piel} />
+            <ellipse cx={0} cy={24} rx={11} ry={5} fill={f.piel} />
+          </>
+        )}
+        {f.accesorios.includes("gorra") ? <Gorra color={f.ropa.color} /> : <PeloFrente estilo={f.pelo.estilo} color={f.pelo.color} />}
+        {f.lentes !== "ninguno" && <LentesSVG tipo={f.lentes} />}
+        <Cara cara={c} piel={f.piel} parpadeo={parpadeo} />
+      </g>
+      {/* objeto y manos */}
+      {objeto && <ObjetoEnMano tipo={objeto} mano={P.manoDer === "dedo" || P.manoDer === "palma" ? P.izq[1] : P.der[1]} />}
+      <Mano p={P.izq[1]} tipo={P.manoIzq} piel={f.piel} />
+      <Mano p={P.der[1]} tipo={P.manoDer} piel={f.piel} dedo={P.dedoDer} />
+    </g>
+  );
+};

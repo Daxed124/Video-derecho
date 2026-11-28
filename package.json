@@ -1,0 +1,18 @@
+{
+  "name": "modelos-derecho",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "hojas": "esbuild scripts/render.tsx --bundle --platform=node --jsx=automatic --outfile=build/render.cjs && node build/render.cjs && for f in salida/hoja-*.svg; do rsvg-convert \"$f\" -o \"${f%.svg}.png\"; done",
+    "escenarios": "esbuild scripts/render-escenarios.tsx --bundle --platform=node --jsx=automatic --outfile=build/esc.cjs && node build/esc.cjs && rsvg-convert salida/hoja-interiores.svg -o salida/hoja-interiores.png && rsvg-convert salida/hoja-exteriores.svg -o salida/hoja-exteriores.png && for f in salida/escenarios/*.svg; do rsvg-convert \"$f\" -o \"${f%.svg}.png\"; done"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

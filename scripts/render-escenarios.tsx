@@ -1,0 +1,83 @@
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import fs from "fs";
+import { Personaje } from "../src/personajes";
+import { Escenario, INTERIORES, LUGARES_INFO, CLIMAS, enPiso, TipoEscenario, Lugar, Clima } from "../src/escenarios";
+
+const out = "salida/escenarios";
+fs.rmSync(out, { recursive: true, force: true });
+fs.mkdirSync(out, { recursive: true });
+const P = (props: any, x: number, yPie: number, aj = 1) => <Personaje {...props} {...enPiso(x, yPie, aj)} />;
+
+const detras: Partial<Record<TipoEscenario, React.ReactElement>> = {
+  sala: <Personaje quien="juez" x={540} y={760} escala={1.1} cara="enfocado" />,
+  despacho: P({ quien: "lex", pose: "explicando", cara: "feliz", sinObjeto: true }, 540, 1340),
+  fiscalia: P({ quien: "mp", pose: "sosteniendo", cara: "enfocado" }, 640, 1370),
+  aula: <>{P({ quien: "lex", pose: "explicando" }, 720, 1300)}{P({ quien: "estudiante", pose: "pensando", cara: "pensativo", sinObjeto: true }, 320, 1560)}</>,
+  neutro: <>
+    <text x={540} y={320} textAnchor="middle" fontFamily="Arial" fontWeight={900} fontSize={96} fill="#E0B43A" stroke="#111" strokeWidth={10} paintOrder="stroke">¿Qué es el amparo?</text>
+    <Personaje quien="lex" pose="explicando" x={540} y={1380 - 252 * 2} escala={2} />
+  </>,
+};
+const delante: Partial<Record<TipoEscenario, React.ReactElement>> = {
+  sala: <>{P({ quien: "mp" }, 230, 1500)}{P({ quien: "lex", pose: "defendiendo", cara: "enfocado", espejo: true }, 850, 1500)}</>,
+  fiscalia: P({ quien: "victima" }, 230, 1700),
+};
+const repartoExt: Record<Lugar, React.ReactElement> = {
+  colonia: <>{P({ quien: "testigoHombre", pose: "senalando", cara: "sorprendido" }, 260, 1700)}{P({ quien: "policia", espejo: true }, 800, 1640)}</>,
+  comercial: <>{P({ quien: "testigoMujer", pose: "explicando" }, 280, 1680)}{P({ quien: "acusado", pose: "parado", espejo: true }, 800, 1640)}</>,
+  parque: <>{P({ quien: "victima", cara: "triste" }, 300, 1660)}{P({ quien: "testigoHombre", pose: "explicando", espejo: true }, 780, 1720)}</>,
+  juzgado: <>{P({ quien: "lex", cara: "feliz" }, 330, 1700)}{P({ quien: "acusado", espejo: true }, 760, 1660)}</>,
+  cruce: <>{P({ quien: "policia", pose: "explicando" }, 300, 1700)}{P({ quien: "testigoMujer", pose: "senalando", espejo: true }, 800, 1680)}</>,
+};
+
+const interior = (t: TipoEscenario) => <><Escenario tipo={t} />{detras[t]}<Escenario tipo={t} capa="frente" />{delante[t]}</>;
+const exterior = (l: Lugar, c: Clima) => <><Escenario tipo="exterior" lugar={l} clima={c} />{repartoExt[l]}<Escenario tipo="exterior" lugar={l} clima={c} capa="frente" /></>;
+const svg = (body: React.ReactElement, w = 1080, h = 1920) =>
+  renderToStaticMarkup(<svg xmlns="http://www.w3.org/2000/svg" width={w} height={h} viewBox={`0 0 ${w} ${h}`}>{body}</svg>);
+
+for (const e of INTERIORES) {
+  fs.writeFileSync(`${out}/${e.id}.svg`, svg(interior(e.id)));
+  fs.writeFileSync(`${out}/${e.id}-vacio.svg`, svg(<><Escenario tipo={e.id} /><Escenario tipo={e.id} capa="frente" /></>));
+}
+for (const l of LUGARES_INFO) for (const c of CLIMAS) {
+  fs.writeFileSync(`${out}/exterior-${l.id}-${c}.svg`, svg(exterior(l.id, c)));
+  fs.writeFileSync(`${out}/exterior-${l.id}-${c}-vacio.svg`, svg(<><Escenario tipo="exterior" lugar={l.id} clima={c} /><Escenario tipo="exterior" lugar={l.id} clima={c} capa="frente" /></>));
+}
+
+const Mini: React.FC<{ x: number; y: number; s: number; i: string; children: React.ReactNode }> = ({ x, y, s, i, children }) => (
+  <g>
+    <g transform={`translate(${x} ${y}) scale(${s})`}>
+      <clipPath id={`c${i}`}><rect width={1080} height={1920} /></clipPath>
+      <g clipPath={`url(#c${i})`}>{children}</g>
+    </g>
+    <rect x={x} y={y} width={1080 * s} height={1920 * s} fill="none" stroke="#111" strokeWidth={3} />
+  </g>
+);
+const T = (x: number, y: number, t: string, s = 22, w = 800, c = "#222") =>
+  <text x={x} y={y} textAnchor="middle" fontFamily="Arial" fontWeight={w} fontSize={s} fill={c}>{t}</text>;
+
+// hoja interiores
+{
+  const s = 0.3, w = 1080 * s, h = 1920 * s, g = 30, W = INTERIORES.length * (w + g) + g;
+  fs.writeFileSync("salida/hoja-interiores.svg", svg(<>
+    <rect width={W} height={h + 170} fill="#F7EFE3" />{T(W / 2, 58, "INTERIORES", 38)}
+    {INTERIORES.map((e, i) => { const x = g + i * (w + g); return <g key={e.id}><Mini x={x} y={90} s={s} i={`i${i}`}>{interior(e.id)}</Mini>{T(x + w / 2, h + 125, e.nombre)}{T(x + w / 2, h + 152, `id: ${e.id}`, 16, 400, "#666")}</g>; })}
+  </>, W, h + 170));
+}
+// hoja exteriores
+{
+  const s = 0.2, w = 1080 * s, h = 1920 * s, g = 24, lab = 190, W = lab + CLIMAS.length * (w + g) + g, H = 130 + LUGARES_INFO.length * (h + g);
+  fs.writeFileSync("salida/hoja-exteriores.svg", svg(<>
+    <rect width={W} height={H} fill="#F7EFE3" />{T(W / 2, 54, "EXTERIORES — lugar × clima", 36)}
+    {CLIMAS.map((c, j) => T(lab + g + j * (w + g) + w / 2, 110, c, 24))}
+    {LUGARES_INFO.map((l, i) => (
+      <g key={l.id}>
+        {T(lab / 2 + 10, 130 + i * (h + g) + h / 2, l.nombre, 22)}
+        {T(lab / 2 + 10, 130 + i * (h + g) + h / 2 + 26, l.id, 16, 400, "#666")}
+        {CLIMAS.map((c, j) => <Mini key={c} x={lab + g + j * (w + g)} y={130 + i * (h + g)} s={s} i={`e${i}${j}`}>{exterior(l.id, c)}</Mini>)}
+      </g>
+    ))}
+  </>, W, H));
+}
+console.log("ok");
