@@ -3,90 +3,87 @@ import React from "react";
 export const K = "#111";
 export const SW = 6;
 
-// ---- Profundidad ----
-// Piso visible de y=1100 (fondo) a y=1920 (cámara). Escala del personaje según dónde pisa.
-export const FONDO_Y = 1100;
-export const escalaEn = (yPie: number) => 0.75 + ((yPie - FONDO_Y) / 800) * 1.25;
-/** Coloca un personaje parado en el piso: devuelve x, y (cabeza) y escala */
+// ---- Perspectiva común (interiores y exteriores) ----
+// Horizonte y=1000, punto de fuga x=540, cámara a ~2.6 m. 1 m ≈ 350 unidades; persona = 600.
+// X lateral (0 = centro), z profundidad (1 = borde inferior del lienzo), h altura.
+export const HORIZONTE = 1000;
+export const D3 = 1920 - HORIZONTE;
+export const FONDO_Y = HORIZONTE;
+export const P3 = (X: number, z: number, h = 0): [number, number] => [540 + X / z, HORIZONTE + (D3 - h) / z];
+export const escalaEn = (yPie: number) => (2 * (yPie - HORIZONTE)) / D3;
+/** Coloca un personaje parado en el piso (pantalla): x, yPie */
 export const enPiso = (x: number, yPie: number, ajuste = 1) => {
   const escala = escalaEn(yPie) * ajuste;
   return { x, y: yPie - 252 * escala, escala };
 };
+/** Coloca un personaje en coordenadas de mundo (X, z) y elevación (tarima, estrado) */
+export const enMundo = (X: number, z: number, elev = 0, ajuste = 1) => {
+  const [x, yPie] = P3(X, z, elev);
+  const escala = (2 / z) * ajuste;
+  return { x, y: yPie - 252 * escala, escala };
+};
+export const pts = (p: [number, number][]) => p.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" ");
+export const muro = (X: number, z1: number, z2: number, h1: number, h2: number) => pts([P3(X, z1, h1), P3(X, z2, h1), P3(X, z2, h2), P3(X, z1, h2)]);
+export const frente = (X1: number, X2: number, z: number, h1: number, h2: number) => pts([P3(X1, z, h1), P3(X2, z, h1), P3(X2, z, h2), P3(X1, z, h2)]);
+export const plano = (X1: number, X2: number, z1: number, z2: number, h = 0) => pts([P3(X1, z1, h), P3(X2, z1, h), P3(X2, z2, h), P3(X1, z2, h)]);
 
-// ---- Cuarto en perspectiva ----
-export const PARED = { x1: 140, x2: 940, y1: 160, y2: 1100 };
-const LADO_ABAJO = 1300;
-/** punto en pared izquierda: u 0 = frente (borde del lienzo), 1 = fondo; v 0 = techo, 1 = piso */
-export const pIzq = (u: number, v: number): [number, number] => {
-  const x = PARED.x1 * u, top = PARED.y1 * u, bot = LADO_ABAJO - (LADO_ABAJO - PARED.y2) * u;
-  return [x, top + v * (bot - top)];
+/** Caja 3D (mueble): dibuja costado visible, tapa (si está bajo la cámara) y frente */
+export const Caja: React.FC<{ X1: number; X2: number; z1: number; z2: number; h1?: number; h2: number; frenteC: string; tapaC?: string; ladoC?: string; sw?: number; children?: React.ReactNode }> = ({ X1, X2, z1, z2, h1 = 0, h2, frenteC, tapaC, ladoC, sw = 4, children }) => {
+  const s = { stroke: K, strokeWidth: sw, strokeLinejoin: "round" as const };
+  return (
+    <g>
+      {X1 > 0 && <polygon points={muro(X1, z1, z2, h1, h2)} fill={ladoC ?? frenteC} {...s} />}
+      {X2 < 0 && <polygon points={muro(X2, z1, z2, h1, h2)} fill={ladoC ?? frenteC} {...s} />}
+      {h2 < D3 && <polygon points={plano(X1, X2, z1, z2, h2)} fill={tapaC ?? frenteC} {...s} />}
+      {h1 > D3 && <polygon points={plano(X1, X2, z1, z2, h1)} fill={tapaC ?? frenteC} {...s} />}
+      <polygon points={frente(X1, X2, z1, h1, h2)} fill={frenteC} {...s} />
+      {children}
+    </g>
+  );
 };
-export const pDer = (u: number, v: number): [number, number] => {
-  const [x, y] = pIzq(u, v);
-  return [1080 - x, y];
+
+/** Cuarto: piso, paredes laterales (X=±W), pared del fondo (z=zf) y techo (h=H) */
+export const Cuarto3D: React.FC<{ W?: number; zf: number; H: number; pared: string; lados: string; techo: string; piso: string; lineaPiso: string; losas?: boolean; zocalo?: string }> = ({ W = 1500, zf, H, pared, lados, techo, piso, lineaPiso, losas, zocalo }) => {
+  const id = React.useId().replace(/:/g, "");
+  const s = { stroke: K, strokeWidth: SW, strokeLinejoin: "round" as const };
+  const z0 = 0.4;
+  const pisoP = plano(-W, W, z0, zf);
+  const lineasZ = (losas ? [0.9, 1.1, 1.35, 1.65, 2, 2.5] : [1, 1.3, 1.7, 2.2]).filter((z) => z < zf).map((z) => {
+    const [a, b] = [P3(-W, z), P3(W, z)];
+    return <line key={`z${z}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={lineaPiso} strokeWidth={3} />;
+  });
+  const lineasX = Array.from({ length: losas ? 13 : 9 }, (_, i) => -W + (i * 2 * W) / (losas ? 12 : 8)).map((X, i) => {
+    const [a, b] = [P3(X, z0), P3(X, zf)];
+    return <line key={`x${i}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={lineaPiso} strokeWidth={3} />;
+  });
+  return (
+    <g>
+      <rect width={1080} height={1920} fill={techo} />
+      <polygon points={plano(-W, W, z0, zf, H)} fill={techo} {...s} />
+      {[0.7, 0.9, 1.15, 1.5, 2, 2.7].filter((z) => z < zf).map((z) => { const [a, b] = [P3(-W, z, H), P3(W, z, H)]; return <line key={`t${z}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#0002" strokeWidth={3} />; })}
+      {Array.from({ length: 7 }, (_, i) => -W + (i * 2 * W) / 6).map((X, i) => { const [a, b] = [P3(X, z0, H), P3(X, zf, H)]; return <line key={`tx${i}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#0002" strokeWidth={3} />; })}
+      <polygon points={muro(-W, z0, zf, 0, H)} fill={lados} {...s} />
+      <polygon points={muro(W, z0, zf, 0, H)} fill={lados} {...s} />
+      <polygon points={frente(-W, W, zf, 0, H)} fill={pared} {...s} />
+      {zocalo && <>
+        <polygon points={muro(-W, z0, zf, 0, 420)} fill={zocalo} {...s} />
+        <polygon points={muro(W, z0, zf, 0, 420)} fill={zocalo} {...s} />
+        <polygon points={frente(-W, W, zf, 0, 420)} fill={zocalo} {...s} />
+      </>}
+      <polygon points={pisoP} fill={piso} {...s} />
+      <clipPath id={`p${id}`}><polygon points={pisoP} /></clipPath>
+      <g clipPath={`url(#p${id})`}>{lineasZ}{lineasX}</g>
+    </g>
+  );
 };
-export const pts = (p: [number, number][]) => p.map((q) => q.join(",")).join(" ");
-/** cuadrilátero sobre una pared lateral */
-export const enLado = (lado: "izq" | "der", u1: number, u2: number, v1: number, v2: number) => {
-  const f = lado === "izq" ? pIzq : pDer;
-  return pts([f(u1, v1), f(u2, v1), f(u2, v2), f(u1, v2)]);
-};
+
+/** Lámpara de techo en perspectiva */
+export const LamparaTecho: React.FC<{ X: number; z: number; H: number; larga?: boolean }> = ({ X, z, H, larga }) =>
+  larga ? <polygon points={plano(X - 260, X + 260, z - 0.12, z + 0.12, H - 10)} fill="#FFF7D6" stroke={K} strokeWidth={3} />
+        : <ellipse cx={P3(X, z, H - 120)[0]} cy={P3(X, z, H - 120)[1]} rx={120 / z} ry={40 / z} fill="#FFF7D6" stroke={K} strokeWidth={3} />;
 
 export const R: React.FC<React.SVGProps<SVGRectElement>> = (p) => <rect stroke={K} strokeWidth={SW} strokeLinejoin="round" {...p} />;
 export const Poly: React.FC<React.SVGProps<SVGPolygonElement>> = (p) => <polygon stroke={K} strokeWidth={SW} strokeLinejoin="round" {...p} />;
-
-export const Cuarto: React.FC<{
-  pared: string; lados: string; techo: string; piso: string; lineaPiso: string; losas?: boolean;
-  zocalo?: string; // franja inferior (madera) en las paredes
-}> = ({ pared, lados, techo, piso, lineaPiso, losas, zocalo }) => {
-  const id = React.useId().replace(/:/g, "");
-  const pisoPoly = pts([[PARED.x1, PARED.y2], [PARED.x2, PARED.y2], [1080, LADO_ABAJO], [1080, 1920], [0, 1920], [0, LADO_ABAJO]]);
-  const fuga: [number, number] = [540, 640];
-  const lineasV = Array.from({ length: 9 }, (_, i) => {
-    const xb = PARED.x1 + i * 100;
-    const xf = fuga[0] + (xb - fuga[0]) * (1920 - fuga[1]) / (PARED.y2 - fuga[1]);
-    return <line key={i} x1={xb} y1={PARED.y2} x2={xf} y2={1920} stroke={lineaPiso} strokeWidth={4} />;
-  });
-  const lineasH = (losas ? [1150, 1220, 1310, 1430, 1590, 1800] : [1170, 1290, 1470, 1720]).map((y, i) => (
-    <line key={i} x1={0} y1={y} x2={1080} y2={y} stroke={lineaPiso} strokeWidth={4} />
-  ));
-  return (
-    <g>
-      <rect width={1080} height={1920} fill={piso} />
-      <Poly points={pts([[0, 0], [1080, 0], [PARED.x2, PARED.y1], [PARED.x1, PARED.y1]])} fill={techo} />
-      <Poly points={pts([[0, 0], [PARED.x1, PARED.y1], [PARED.x1, PARED.y2], [0, LADO_ABAJO]])} fill={lados} />
-      <Poly points={pts([[1080, 0], [PARED.x2, PARED.y1], [PARED.x2, PARED.y2], [1080, LADO_ABAJO]])} fill={lados} />
-      <R x={PARED.x1} y={PARED.y1} width={PARED.x2 - PARED.x1} height={PARED.y2 - PARED.y1} fill={pared} />
-      {zocalo && (
-        <>
-          <R x={PARED.x1} y={760} width={PARED.x2 - PARED.x1} height={340} fill={zocalo} />
-          <Poly points={enLado("izq", 0, 1, 0.64, 1)} fill={zocalo} />
-          <Poly points={enLado("der", 0, 1, 0.64, 1)} fill={zocalo} />
-        </>
-      )}
-      <clipPath id={`p${id}`}><polygon points={pisoPoly} /></clipPath>
-      <g clipPath={`url(#p${id})`}>{lineasV}{lineasH}</g>
-      <polygon points={pisoPoly} fill="none" stroke={K} strokeWidth={SW} strokeLinejoin="round" />
-      {/* lámpara de techo */}
-      <line x1={540} y1={0} x2={540} y2={70} stroke={K} strokeWidth={5} />
-      <path d="M480 110 Q540 50 600 110 Z" fill="#F5F0E6" stroke={K} strokeWidth={5} />
-    </g>
-  );
-};
-
-/** Mueble frontal (escritorio, mesa, estrado) parado en yPie. w, h en unidades base (se escalan con la profundidad). */
-export const Mueble: React.FC<{ x: number; yPie: number; w: number; h: number; color: string; tapa: string; panel?: boolean }> = ({ x, yPie, w, h, color, tapa, panel = true }) => {
-  const s = escalaEn(yPie), W = w * s, H = h * s, T = 14 * s;
-  return (
-    <g>
-      <R x={x - W / 2} y={yPie - H} width={W} height={H} fill={color} />
-      {panel && <rect x={x - W / 2 + 16 * s} y={yPie - H + 16 * s} width={W - 32 * s} height={H - 32 * s} rx={4} fill="none" stroke="#0004" strokeWidth={5} />}
-      <R x={x - W / 2 - 8 * s} y={yPie - H - T} width={W + 16 * s} height={T} rx={3} fill={tapa} />
-    </g>
-  );
-};
-/** y de la tapa de un Mueble (para poner cosas encima) */
-export const tapaY = (yPie: number, h: number) => yPie - h * escalaEn(yPie) - 14 * escalaEn(yPie);
 
 export const Libros: React.FC<{ x: number; y: number; w: number; h: number; semilla: number }> = ({ x, y, w, h, semilla }) => {
   const cols = ["#B5533C", "#E0B43A", "#3E8ED0", "#43A047", "#7E57C2", "#F5F0E6", "#1E2A44"];

@@ -93,18 +93,21 @@ import { enCalle } from "./src/escenarios";
 ```
 Banqueta izquierda = zona de personajes (x ≈ 200–650 cerca; más al centro conforme se alejan). La calle queda a la derecha.
 
-## Orden de capas
+## Orden de capas (interiores: 3 capas)
 ```tsx
-<Escenario tipo="sala" />                                   {/* fondo */}
-<Personaje quien="juez" x={540} y={760} escala={1.1} />    {/* detrás del mueble */}
-<Escenario tipo="sala" capa="frente" />                     {/* estrado, mesas, lluvia, tinte noche */}
-<Personaje quien="lex" {...enPiso(850, 1500)} espejo />    {/* delante del mueble */}
+<Escenario tipo="sala" />                                  {/* fondo: cuarto, tarima, silla del juez */}
+<Personaje quien="juez" {...enMundo(0, 2.35, 350)} />      {/* detrás del estrado (elev. 350 = tarima) */}
+<Escenario tipo="sala" capa="medio" />                      {/* estrado */}
+<Personaje quien="mp" {...enMundo(-600, 1.75)} />          {/* detrás de su mesa */}
+<Escenario tipo="sala" capa="frente" />                     {/* mesas de las partes */}
 ```
+`enMundo(X, z, elev)` coloca en coordenadas del cuarto: X lateral (0 = centro), z profundidad (1 = borde inferior), elev = altura del piso donde está parado.
+
 Posiciones recomendadas:
-- sala: juez `x=540 y=760 escala=1.1`; partes detrás de mesas `enPiso(230|850, 1500)`
-- despacho: Lex detrás del escritorio `enPiso(540, 1340)`
-- fiscalia: MP detrás del escritorio `enPiso(640, 1370)`; visitante `enPiso(230, 1700)`
-- aula: `enPiso(x, 1250..1600)`
+- sala: juez `enMundo(0, 2.35, 350)` · testigo `enMundo(0, 1.75)` · MP/víctima `enMundo(-600, 1.75)` · defensa/acusado `enMundo(600, 1.75)` espejo
+- despacho: Lex `enMundo(0, 1.85)` (capa fondo→medio) · cliente `enMundo(-650, 1.3)` espejo (después de frente)
+- aula: profesor/Lex `enMundo(600, 2.95)` (antes de medio) · estudiante en el pasillo `enMundo(-180, 1.6)` (después de medio)
+- fiscalia: MP `enMundo(420, 1.95)` (antes de medio) · víctima `enMundo(-480, 1.55)` · policía `enMundo(-300, 2.5)`
 
 Zona de texto: y 230–345. Abajo (y > 1750) se cubre con la interfaz de TikTok/Reels: no poner nada importante.
 

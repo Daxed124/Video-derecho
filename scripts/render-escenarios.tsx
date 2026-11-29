@@ -2,7 +2,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import fs from "fs";
 import { Personaje } from "../src/personajes";
-import { Escenario, INTERIORES, LUGARES_INFO, CLIMAS, enPiso, enCalle, TipoEscenario, Lugar, Clima } from "../src/escenarios";
+import { Escenario, INTERIORES, LUGARES_INFO, CLIMAS, enPiso, enCalle, enMundo, TipoEscenario, Lugar, Clima } from "../src/escenarios";
 
 const out = "salida/escenarios";
 fs.rmSync(out, { recursive: true, force: true });
@@ -10,19 +10,22 @@ fs.mkdirSync(out, { recursive: true });
 const P = (props: any, x: number, yPie: number, aj = 1) => <Personaje {...props} {...enPiso(x, yPie, aj)} />;
 const C = (props: any, x: number, yPie: number) => <Personaje {...props} {...enCalle(x, yPie)} />;
 
+const M = (props: any, X: number, z: number, elev = 0) => <Personaje {...props} {...enMundo(X, z, elev)} />;
 const detras: Partial<Record<TipoEscenario, React.ReactElement>> = {
-  sala: <Personaje quien="juez" x={540} y={760} escala={1.1} cara="enfocado" />,
-  despacho: P({ quien: "lex", pose: "explicando", cara: "feliz", sinObjeto: true }, 540, 1340),
-  fiscalia: P({ quien: "mp", pose: "sosteniendo", cara: "enfocado" }, 640, 1370),
-  aula: <>{P({ quien: "lex", pose: "explicando" }, 720, 1300)}{P({ quien: "estudiante", pose: "pensando", cara: "pensativo", sinObjeto: true }, 320, 1560)}</>,
+  sala: M({ quien: "juez", cara: "enfocado" }, 0, 2.35, 350),
+  despacho: M({ quien: "lex", pose: "explicando", cara: "feliz", sinObjeto: true }, 0, 1.85),
+  fiscalia: M({ quien: "mp", pose: "sosteniendo", cara: "enfocado" }, 420, 1.95),
+  aula: M({ quien: "lex", pose: "explicando", espejo: true }, 600, 2.95),
   neutro: <>
     <text x={540} y={320} textAnchor="middle" fontFamily="Arial" fontWeight={900} fontSize={96} fill="#E0B43A" stroke="#111" strokeWidth={10} paintOrder="stroke">¿Qué es el amparo?</text>
     <Personaje quien="lex" pose="explicando" x={540} y={1380 - 252 * 2} escala={2} />
   </>,
 };
-const delante: Partial<Record<TipoEscenario, React.ReactElement>> = {
-  sala: <>{P({ quien: "mp" }, 230, 1500)}{P({ quien: "lex", pose: "defendiendo", cara: "enfocado", espejo: true }, 850, 1500)}</>,
-  fiscalia: P({ quien: "victima" }, 230, 1700),
+const medio: Partial<Record<TipoEscenario, React.ReactElement>> = {
+  sala: <>{M({ quien: "testigoMujer", pose: "juramento" }, 0, 1.75)}{M({ quien: "mp", pose: "sosteniendo" }, -600, 1.75)}{M({ quien: "lex", pose: "parado", cara: "enfocado", espejo: true, sinObjeto: true }, 600, 1.75)}</>,
+  aula: <>{M({ quien: "estudiante", pose: "pensando", cara: "pensativo", sinObjeto: true }, -180, 1.6)}</>,
+  fiscalia: <>{M({ quien: "victima" }, -480, 1.55)}</>,
+  despacho: <></>,
 };
 const repartoExt: Record<Lugar, React.ReactElement> = {
   colonia: <>{C({ quien: "policia", espejo: true }, 470, 1330)}{C({ quien: "testigoHombre", pose: "senalando", cara: "sorprendido" }, 230, 1760)}</>,
@@ -32,14 +35,14 @@ const repartoExt: Record<Lugar, React.ReactElement> = {
   cruce: <>{C({ quien: "testigoMujer", pose: "senalando", espejo: true }, 560, 1420)}{C({ quien: "policia", pose: "explicando" }, 240, 1770)}</>,
 };
 
-const interior = (t: TipoEscenario) => <><Escenario tipo={t} />{detras[t]}<Escenario tipo={t} capa="frente" />{delante[t]}</>;
+const interior = (t: TipoEscenario) => <><Escenario tipo={t} />{detras[t]}<Escenario tipo={t} capa="medio" />{medio[t]}<Escenario tipo={t} capa="frente" /></>;
 const exterior = (l: Lugar, c: Clima) => <><Escenario tipo="exterior" lugar={l} clima={c} />{repartoExt[l]}<Escenario tipo="exterior" lugar={l} clima={c} capa="frente" /></>;
 const svg = (body: React.ReactElement, w = 1080, h = 1920) =>
   renderToStaticMarkup(<svg xmlns="http://www.w3.org/2000/svg" width={w} height={h} viewBox={`0 0 ${w} ${h}`}>{body}</svg>);
 
 for (const e of INTERIORES) {
   fs.writeFileSync(`${out}/${e.id}.svg`, svg(interior(e.id)));
-  fs.writeFileSync(`${out}/${e.id}-vacio.svg`, svg(<><Escenario tipo={e.id} /><Escenario tipo={e.id} capa="frente" /></>));
+  fs.writeFileSync(`${out}/${e.id}-vacio.svg`, svg(<><Escenario tipo={e.id} /><Escenario tipo={e.id} capa="medio" /><Escenario tipo={e.id} capa="frente" /></>));
 }
 for (const l of LUGARES_INFO) for (const c of CLIMAS) {
   fs.writeFileSync(`${out}/exterior-${l.id}-${c}.svg`, svg(exterior(l.id, c)));

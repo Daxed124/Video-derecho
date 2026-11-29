@@ -1,3 +1,3 @@
 export * from "./Escenario";
-export { enPiso, escalaEn, FONDO_Y } from "./base";
+export { enPiso, enMundo, escalaEn, FONDO_Y, HORIZONTE, P3 } from "./base";
 export { LUGARES_INFO, CLIMAS, CarroAtras, enCalle, yDePiso, HORIZONTE_EXT } from "./exteriores";

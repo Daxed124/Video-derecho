@@ -322,6 +322,7 @@ const LUGARES: Record<Lugar, React.FC<{ modo: Modo }>> = { colonia: Colonia, com
 export const Exterior: React.FC<{ lugar: Lugar; clima: Clima; capa: Capa }> = ({ lugar, clima, capa }) => {
   const L = LUGARES[lugar];
   const noche = clima === "noche";
+  if (capa === "medio") return null;
   if (capa === "frente") {
     return (
       <g>
