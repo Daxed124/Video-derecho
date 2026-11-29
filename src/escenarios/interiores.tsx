@@ -190,46 +190,94 @@ export const Despacho: React.FC<{ capa: Capa }> = ({ capa }) => {
   );
 };
 
-/* ===================== AULA ===================== */
-// profesor/Lex frente al pizarrón: enMundo(600, 2.95) · estudiante en el pasillo: enMundo(-180, 1.6) · más estudiantes: enMundo(250, 2.05)
-const ZA = 3.2, HA = 1400;
-const Pupitre: React.FC<{ X: number; z: number }> = ({ X, z }) => (
+/* ===================== AULA (auditorio universitario) ===================== */
+// Lex en la tarima (antes de `medio`): enMundo(150, 1.72, 250)  ·  junto al pizarrón: enMundo(-450, 1.75, 250)  ·  junto a la pantalla: enMundo(600, 1.75, 250)
+// Estudiante de pie en la fila de adelante de cámara (después de `medio`, antes de `frente`): enMundo(-420, 1.3, 140)
+// Props de animación: t (frame), pantalla (texto de la diapositiva), tiza (0–1: avance de lo escrito en el pizarrón)
+const ZA = 1.95, HA = 2400, WA = 1150;
+const PELOS = ["#1C1C1C", "#3B2413", "#5A3A22", "#2A1A10", "#B07A45", "#1C1C1C", "#6B4A30"];
+const ROPAS = ["#3E8ED0", "#E57A5A", "#43A047", "#7E57C2", "#E0B43A", "#8A8F96", "#1E2A44"];
+/** compañeros sentados, vistos de espaldas */
+const Compas: React.FC<{ z: number; elev: number; Xs: number[]; t: number; semilla: number }> = ({ z, elev, Xs, t, semilla }) => (
   <g>
-    <Q p={frente(X - 200, X + 200, z + 0.16, 300, 520)} fill="#C98F5A" sw={3} />
-    <Q p={plano(X - 220, X + 220, z + 0.12, z + 0.2, 280)} fill="#3E8ED0" sw={3} />
-    <Caja X1={X - 260} X2={X + 260} z1={z} z2={z + 0.13} h1={230} h2={270} frenteC="#C98F5A" tapaC="#E0B98A" sw={3} />
-    {[X - 230, X + 230].map((x) => <Linea key={x} a={P3(x, z + 0.02, 0)} b={P3(x, z + 0.02, 230)} w={Math.max(3, 26 / z)} c="#2B2B2B" />)}
+    {Xs.map((X, i) => {
+      const k = semilla + i;
+      const bob = Math.sin(t / (18 + (k % 5) * 3) + k) * 12;
+      const giro = Math.sin(t / 40 + k * 2) * 10;
+      const [hx, hy] = P3(X + giro, z, elev + 520 + bob);
+      const r = 95 / z;
+      return (
+        <g key={i}>
+          <polygon points={pts([P3(X - 190, z, elev + 250), P3(X + 190, z, elev + 250), P3(X + 150, z, elev + 440), P3(X - 150, z, elev + 440)])} fill={ROPAS[k % ROPAS.length]} stroke={K} strokeWidth={3} strokeLinejoin="round" />
+          <circle cx={hx} cy={hy} r={r} fill={PELOS[k % PELOS.length]} stroke={K} strokeWidth={3} />
+          {k % 3 === 0 && <path d={`M${hx - r} ${hy} Q${hx} ${hy - r * 1.4} ${hx + r} ${hy}`} fill="none" stroke="#0004" strokeWidth={3} />}
+        </g>
+      );
+    })}
   </g>
 );
-export const Aula: React.FC<{ capa: Capa }> = ({ capa }) => {
-  if (capa === "fondo") return (
+const Fila: React.FC<{ z: number; elev: number; t: number; semilla: number; conGente?: boolean; hueco?: number; X1: number; X2: number; Xs: number[] }> = ({ z, elev, t, semilla, conGente = true, hueco, X1, X2, Xs }) => {
+  const gente = Xs.filter((X) => X !== hueco);
+  return (
     <g>
-      <Cuarto3D zf={ZA} H={HA} pared="#E8E1CF" lados="#D9CFB8" techo="#F2EEE4" piso="#C7BCA6" lineaPiso="#A99E88" losas />
-      <Q p={frente(-1000, 1000, ZA - 0.01, 330, 960)} fill="#A8774A" sw={SW} />
-      <Q p={frente(-950, 950, ZA - 0.012, 360, 930)} fill="#2F5D46" sw={3} />
-      {(() => { const [x, y] = P3(-900, ZA, 820); return <text x={x} y={y} fontFamily="Comic Sans MS, Arial" fontSize={150 / ZA} fill="#EDEDE4">Derecho Civil I</text>; })()}
-      {[700, 620, 540].map((h, i) => <Linea key={h} a={P3(-880, ZA - 0.013, h)} b={P3(-100 - i * 180, ZA - 0.013, h)} c="#EDEDE4" w={4} />)}
-      {(() => { const [x, y] = P3(600, ZA, 620); return <Balanza x={x} y={y} s={1.8 / ZA} color="#EDEDE4" />; })()}
-      <Q p={frente(-950, 950, ZA - 0.014, 300, 330)} fill="#7A4E2A" sw={3} />
-      <Reloj x={P3(0, ZA, 1160)[0]} y={P3(0, ZA, 1160)[1]} r={110 / ZA} />
-      <Q p={frente(-1450, -1050, ZA - 0.01, 1050, 1300)} fill="#F2C14E" />
-      <TextoEn X={-1250} z={ZA - 0.011} h={1140} t="LEYES" s={90} />
-      <Ventana3D lado={-1500} z1={0.8} z2={1.5} h1={400} h2={1200} />
-      <Ventana3D lado={-1500} z1={1.8} z2={2.6} h1={400} h2={1200} />
-      <Q p={muro(1500, 2.4, 2.95, 0, 850)} fill="#C98F5A" />
-      {[[1.0, 1.3, "#E57A5A"], [1.5, 1.8, "#F2C14E"], [1.95, 2.2, "#7FB7A4"]].map(([a, b, c]) => <Q key={c as string} p={muro(1500, a as number, b as number, 550, 850)} fill={c as string} />)}
-      {[1.2, 1.9, 2.7].map((z) => <g key={z}><LamparaTecho X={-650} z={z} H={HA} larga /><LamparaTecho X={650} z={z} H={HA} larga /></g>)}
+      {/* escalón de la grada */}
+      {elev > 0 && <polygon points={plano(-WA, WA, z - 0.05, z + 0.25, elev)} fill="#B08A62" stroke={K} strokeWidth={3} />}
+      {conGente && <Compas z={z + 0.12} elev={elev} Xs={gente} t={t} semilla={semilla} />}
+      {[[-X2, -X1], [X1, X2]].map(([a, b]) => (
+        <Caja key={a} X1={a} X2={b} z1={z} z2={z + 0.09} h1={elev} h2={elev + 280} frenteC="#A86B3C" tapaC="#E0B98A" ladoC="#7A4E2A" sw={3} />
+      ))}
     </g>
   );
-  if (capa === "medio") return (
-    <g>
-      <Caja X1={350} X2={1100} z1={2.5} z2={2.75} h2={270} frenteC="#C98F5A" tapaC="#E0B98A" ladoC="#A86B3C" />
-      <Q p={plano(500, 760, 2.55, 2.68, 272)} fill="#F5F0E6" sw={2} />
-      {[-700, 700].map((X) => <Pupitre key={`a${X}`} X={X} z={2.25} />)}
-      {[-700, 700].map((X) => <Pupitre key={`b${X}`} X={X} z={1.85} />)}
-    </g>
-  );
-  return <g>{[-700, 700].map((X) => <Pupitre key={X} X={X} z={1.42} />)}</g>;
+};
+export const Aula: React.FC<{ capa: Capa; t?: number; pantalla?: string; tiza?: number }> = ({ capa, t = 0, pantalla = "Derecho Penal I", tiza = 1 }) => {
+  if (capa === "fondo") {
+    const brillo = 0.18 + Math.sin(t / 7) * 0.03 + (t % 97 < 2 ? 0.08 : 0);
+    const ang = (t / 30) * 6;
+    const [rx, ry] = P3(850, ZA, 2160);
+    return (
+      <g>
+        <Cuarto3D W={WA} zf={ZA} H={HA} pared="#E8E1CF" lados="#D9CFB8" techo="#F2EEE4" piso="#B08A62" lineaPiso="#8E6A45" />
+        {/* pared del frente */}
+        <Q p={frente(-WA, WA, ZA - 0.005, 0, 950)} fill="#A8774A" sw={SW} />
+        {[-800, -400, 0, 400, 800].map((X) => <Q key={X} p={frente(X - 160, X + 160, ZA - 0.007, 80, 870)} fill="none" sw={3} />)}
+        <Q p={frente(-620, 620, ZA - 0.005, 2050, 2260)} fill="#1E2A44" sw={SW} />
+        <TextoEn X={0} z={ZA - 0.006} h={2120} t="FACULTAD DE DERECHO" s={90} c="#E0B43A" />
+        {(() => { const [x, y] = P3(-850, ZA, 2160); return <><circle cx={x} cy={y} r={120 / ZA} fill="#E0B43A" stroke={K} strokeWidth={4} /><Balanza x={x} y={y + 6} s={1.25 / ZA} /></>; })()}
+        <circle cx={rx} cy={ry} r={120 / ZA} fill="#FFFFFF" stroke={K} strokeWidth={SW} />
+        <line x1={rx} y1={ry} x2={rx + Math.sin((ang * Math.PI) / 180) * 45} y2={ry - Math.cos((ang * Math.PI) / 180) * 45} stroke={K} strokeWidth={4} strokeLinecap="round" />
+        <line x1={rx} y1={ry} x2={rx + 30} y2={ry + 6} stroke={K} strokeWidth={5} strokeLinecap="round" />
+        {/* pizarrón */}
+        <Q p={frente(-1000, -90, ZA - 0.008, 1000, 1880)} fill="#7A4E2A" sw={SW} />
+        <Q p={frente(-960, -130, ZA - 0.009, 1040, 1840)} fill="#2F5D46" sw={3} />
+        {[1700, 1560, 1420, 1280].map((h, i) => {
+          const avance = Math.max(0, Math.min(1, tiza * 4 - i));
+          if (avance <= 0) return null;
+          const fin = -900 + (i === 0 ? 700 : 600 - i * 100) * avance;
+          return <Linea key={h} a={P3(-900, ZA - 0.01, h)} b={P3(fin, ZA - 0.01, h)} c="#EDEDE4" w={i === 0 ? 7 : 5} />;
+        })}
+        <Q p={frente(-960, -130, ZA - 0.012, 990, 1020)} fill="#7A4E2A" sw={2} />
+        {/* pantalla de proyección */}
+        <Linea a={P3(60, ZA - 0.01, 1990)} b={P3(1040, ZA - 0.01, 1990)} w={8} />
+        <Q p={frente(90, 1000, ZA - 0.011, 1050, 1970)} fill="#FFFFFF" sw={SW} />
+        <Q p={frente(130, 960, ZA - 0.012, 1740, 1930)} fill="#1E2A44" sw={2} />
+        <TextoEn X={545} z={ZA - 0.013} h={1805} t={pantalla} s={Math.min(80, 1100 / Math.max(8, pantalla.length))} c="#FFFFFF" />
+        <Balanza x={P3(545, ZA, 1400)[0]} y={P3(545, ZA, 1400)[1]} s={1.4 / ZA} color="#1E2A44" />
+        {/* tarima y atril */}
+        <Caja X1={-WA} X2={WA} z1={1.55} z2={ZA - 0.01} h2={250} frenteC="#7A4E2A" tapaC="#A86B3C" />
+        <Caja X1={-520} X2={-220} z1={1.62} z2={1.72} h1={250} h2={820} frenteC="#5A3A20" tapaC="#7A4E2A" ladoC="#3B2413">
+          <Q p={frente(-500, -240, 1.615, 560, 660)} fill="#B23A3A" sw={3} />
+          {(() => { const [x, y] = P3(-370, 1.6, 610); return <Balanza x={x} y={y} s={0.45} color="#E0B43A" />; })()}
+        </Caja>
+        {/* proyector y haz */}
+        <polygon points={pts([P3(300, 1.25, 2080), P3(90, ZA, 1970), P3(1000, ZA, 1970), P3(1000, ZA, 1050), P3(90, ZA, 1050)])} fill="#FFF7D6" opacity={brillo} />
+        <Linea a={P3(300, 1.25, HA)} b={P3(300, 1.25, 2140)} w={5} />
+        <Caja X1={180} X2={420} z1={1.2} z2={1.3} h1={2020} h2={2130} frenteC="#3A3F45" ladoC="#2B2B2B" sw={3} />
+        {(() => { const [x, y] = P3(300, 1.2, 2075); return <circle cx={x} cy={y} r={22} fill="#FFF7D6" stroke={K} strokeWidth={3} opacity={0.7 + brillo} />; })()}
+      </g>
+    );
+  }
+  if (capa === "medio") return <Fila z={1.45} elev={0} t={t} semilla={1} X1={260} X2={1050} Xs={[-850, -560, 560, 850]} />;
+  return <Fila z={1.18} elev={140} t={t} semilla={9} X1={230} X2={820} Xs={[700]} />;
 };
 
 /* ===================== FISCALÍA ===================== */

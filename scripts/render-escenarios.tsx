@@ -15,7 +15,7 @@ const detras: Partial<Record<TipoEscenario, React.ReactElement>> = {
   sala: M({ quien: "juez", cara: "enfocado" }, 0, 2.35, 350),
   despacho: M({ quien: "lex", pose: "explicando", cara: "feliz", sinObjeto: true }, 0, 1.85),
   fiscalia: M({ quien: "mp", pose: "sosteniendo", cara: "enfocado" }, 420, 1.95),
-  aula: M({ quien: "lex", pose: "explicando", espejo: true }, 600, 2.95),
+  aula: M({ quien: "lex", pose: "explicando", cara: "feliz", sinObjeto: true }, 150, 1.72, 250),
   neutro: <>
     <text x={540} y={320} textAnchor="middle" fontFamily="Arial" fontWeight={900} fontSize={96} fill="#E0B43A" stroke="#111" strokeWidth={10} paintOrder="stroke">¿Qué es el amparo?</text>
     <Personaje quien="lex" pose="explicando" x={540} y={1380 - 252 * 2} escala={2} />
@@ -23,7 +23,7 @@ const detras: Partial<Record<TipoEscenario, React.ReactElement>> = {
 };
 const medio: Partial<Record<TipoEscenario, React.ReactElement>> = {
   sala: <>{M({ quien: "testigoMujer", pose: "juramento" }, 0, 1.75)}{M({ quien: "mp", pose: "sosteniendo" }, -600, 1.75)}{M({ quien: "lex", pose: "parado", cara: "enfocado", espejo: true, sinObjeto: true }, 600, 1.75)}</>,
-  aula: <>{M({ quien: "estudiante", pose: "pensando", cara: "pensativo", sinObjeto: true }, -180, 1.6)}</>,
+  aula: <>{M({ quien: "estudiante", pose: "juramento", cara: "cuestionador", sinObjeto: true }, -420, 1.3, 140)}</>,
   fiscalia: <>{M({ quien: "victima" }, -480, 1.55)}</>,
   despacho: <></>,
 };

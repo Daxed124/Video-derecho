@@ -11,13 +11,19 @@ export interface EscenarioProps {
   /** solo exterior */
   lugar?: Lugar;
   clima?: Clima;
+  /** frame actual (para animación ambiental: compañeros, proyector, reloj, luz) */
+  t?: number;
+  /** aula: texto de la diapositiva en la pantalla */
+  pantalla?: string;
+  /** aula: 0–1, avance de lo escrito en el pizarrón */
+  tiza?: number;
 }
 
-export const Escenario: React.FC<EscenarioProps> = ({ tipo, capa = "fondo", lugar = "colonia", clima = "dia" }) => {
+export const Escenario: React.FC<EscenarioProps> = ({ tipo, capa = "fondo", lugar = "colonia", clima = "dia", t = 0, pantalla, tiza }) => {
   switch (tipo) {
     case "sala": return <Sala capa={capa} />;
     case "despacho": return <Despacho capa={capa} />;
-    case "aula": return <Aula capa={capa} />;
+    case "aula": return <Aula capa={capa} t={t} pantalla={pantalla} tiza={tiza} />;
     case "fiscalia": return <Fiscalia capa={capa} />;
     case "neutro": return <Neutro capa={capa} />;
     case "exterior": return <Exterior lugar={lugar} clima={clima} capa={capa} />;
