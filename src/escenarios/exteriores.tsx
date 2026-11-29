@@ -50,9 +50,9 @@ const Cielo: React.FC<{ clima: Clima; t?: number }> = ({ clima, t = 0 }) => {
   return (
   <g>
     <rect width={1080} height={HORIZONTE_EXT + 10} fill={CIELO[clima]} />
-    {clima === "dia" && <><circle cx={860} cy={250} r={70} fill="#F7D26A" stroke={K} strokeWidth={SW} /><Nube x={dx(300, 0.6)} y={260} /><Nube x={dx(700, 0.35)} y={420} s={0.6} /></>}
-    {clima === "atardecer" && <><rect y={760} width={1080} height={240} fill="#E57A5A" /><circle cx={540} cy={900} r={110} fill="#F7D26A" stroke={K} strokeWidth={SW} /><Nube x={dx(260, 0.4)} y={330} c="#F5C9A8" /></>}
-    {clima === "noche" && <><circle cx={860} cy={240} r={60} fill="#F2E3B3" stroke={K} strokeWidth={SW} />{Array.from({ length: 26 }).map((_, i) => <circle key={i} cx={(i * 211) % 1080} cy={50 + ((i * 97) % 600)} r={3} fill="#F2E3B3" />)}</>}
+    {clima === "dia" && <><circle cx={900} cy={130} r={70} fill="#F7D26A" stroke={K} strokeWidth={SW} /><Nube x={dx(300, 0.6)} y={140} /><Nube x={dx(700, 0.35)} y={420} s={0.6} /></>}
+    {clima === "atardecer" && <><rect y={760} width={1080} height={240} fill="#E57A5A" /><circle cx={540} cy={900} r={110} fill="#F7D26A" stroke={K} strokeWidth={SW} /><Nube x={dx(260, 0.4)} y={150} c="#F5C9A8" /></>}
+    {clima === "noche" && <><circle cx={900} cy={130} r={60} fill="#F2E3B3" stroke={K} strokeWidth={SW} />{Array.from({ length: 26 }).map((_, i) => <circle key={i} cx={(i * 211) % 1080} cy={50 + ((i * 97) % 600)} r={3} fill="#F2E3B3" />)}</>}
     {clima === "lluvia" && <><Nube x={dx(220, 0.5)} y={220} s={1.4} c="#6E7B88" /><Nube x={dx(660, 0.3)} y={170} s={1.2} c="#5F6B77" /><Nube x={dx(960, 0.45)} y={340} s={1.1} c="#6E7B88" /></>}
   </g>
   );
