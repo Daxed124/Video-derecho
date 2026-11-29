@@ -1,0 +1,46 @@
+{
+ "lex": [
+  "Hombre de unos 40 años. Abogado cálido, amable y seguro. Tono medio-grave, dicción clara. Español latinoamericano neutro, como locutor de doblaje. Sin acento de España ni acento extranjero. Habla fluida y continua, sin pausas largas ni respiraciones.",
+  "Hola, soy Lex. Hoy te voy a explicar, paso a paso y sin complicaciones, cómo funciona una figura del derecho que seguro te ha tocado escuchar en la escuela o en las noticias."
+ ],
+ "estudiante": [
+  "Hombre joven de unos 20 años. Estudiante universitario curioso y con energía. Tono medio, casual. Español latinoamericano neutro, como locutor de doblaje. Sin acento de España ni acento extranjero. Habla fluida y continua, sin pausas largas ni respiraciones.",
+  "Oye, Lex, tengo una duda. En clase vimos este tema, pero la verdad no me quedó nada claro. ¿Me lo puedes explicar con un ejemplo de la vida real?"
+ ],
+ "juez": [
+  "Hombre mayor de unos 60 años. Juez serio y con autoridad. Voz grave, formal, pausada. Español latinoamericano neutro, como locutor de doblaje. Sin acento de España ni acento extranjero. Habla fluida y continua, sin pausas largas ni respiraciones.",
+  "Se declara abierta la audiencia. Las partes guardarán orden y respeto en todo momento. A continuación escucharemos los alegatos de apertura de la fiscalía y de la defensa."
+ ],
+ "mp": [
+  "Mujer de unos 35 años. Fiscal firme y segura. Voz clara, directa, con autoridad. Español latinoamericano neutro, como locutor de doblaje. Sin acento de España ni acento extranjero. Habla fluida y continua, sin pausas largas ni respiraciones.",
+  "Esta fiscalía acreditará, más allá de toda duda razonable, que el acusado participó en los hechos que hoy se juzgan, y para ello presentaremos testigos y pruebas periciales."
+ ],
+ "acusado": [
+  "Hombre de unos 30 años. Nervioso, inseguro, voz un poco temblorosa, habla rápido. Español latinoamericano neutro, como locutor de doblaje. Sin acento de España ni acento extranjero. Habla fluida y continua, sin pausas largas ni respiraciones.",
+  "Yo no hice nada, de verdad. Nada más iba pasando por ahí, y de repente ya me estaban deteniendo. No entiendo qué pasó ni por qué me acusan a mí."
+ ],
+ "victima": [
+  "Hombre joven de unos 25 años. Voz suave, preocupada y triste, habla despacio. Español latinoamericano neutro, como locutor de doblaje. Sin acento de España ni acento extranjero. Habla fluida y continua, sin pausas largas ni respiraciones.",
+  "Todavía me cuesta hablar de lo que pasó. Fue todo muy rápido. Lo único que quiero es que se haga justicia y que esto no le vuelva a pasar a nadie más."
+ ],
+ "testigoMujer": [
+  "Mujer de unos 30 años. Amable, sincera, natural, tono de conversación. Español latinoamericano neutro, como locutor de doblaje. Sin acento de España ni acento extranjero. Habla fluida y continua, sin pausas largas ni respiraciones.",
+  "Sí, yo lo vi todo. Estaba saliendo de la tienda cuando escuché los gritos, y volteé justo en el momento en que lo empujaron contra la pared."
+ ],
+ "testigoHombre": [
+  "Hombre de unos 45 años. Relajado y sincero, voz un poco rasposa, tono de conversación. Español latinoamericano neutro, como locutor de doblaje. Sin acento de España ni acento extranjero. Habla fluida y continua, sin pausas largas ni respiraciones.",
+  "Protesto decir verdad. Ese día yo estaba en la esquina esperando el camión, como siempre, y desde ahí se veía todo clarito lo que estaba pasando."
+ ],
+ "perita": [
+  "Mujer de unos 40 años. Perita precisa, tranquila, técnica y profesional. Español latinoamericano neutro, como locutor de doblaje. Sin acento de España ni acento extranjero. Habla fluida y continua, sin pausas largas ni respiraciones.",
+  "Con base en el análisis realizado en el laboratorio, el dictamen concluye que las huellas encontradas en el lugar corresponden a una sola persona."
+ ],
+ "policia": [
+  "Hombre de unos 35 años. Policía firme y directo, tono oficial y neutro. Español latinoamericano neutro, como locutor de doblaje. Sin acento de España ni acento extranjero. Habla fluida y continua, sin pausas largas ni respiraciones.",
+  "Al llegar al lugar de los hechos, aseguramos la zona, solicitamos apoyo médico y procedimos a entrevistar a las personas que se encontraban presentes."
+ ],
+ "actuario": [
+  "Hombre mayor de unos 55 años. Actuario formal, monótono, burocrático. Español latinoamericano neutro, como locutor de doblaje. Sin acento de España ni acento extranjero. Habla fluida y continua, sin pausas largas ni respiraciones.",
+  "Por medio del presente, se le notifica el acuerdo dictado en el expediente número ciento veintitrés, diagonal, dos mil veintiséis, para los efectos legales a que haya lugar."
+ ]
+}
