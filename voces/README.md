@@ -5,4 +5,5 @@ Se generan con voces-kit/elenco_voces_colab.ipynb.
 - `lex.wav`: voz default de Chatterbox (narrador).
 - `estudiante.wav`: timbre Qwen opción 0, dicho por Chatterbox.
 - `descripciones.json`: descripciones y textos usados para crear cada timbre.
-Faltan: juez, mp, acusado, victima, testigoMujer, testigoHombre, perita, policia, actuario.
+- `mp.wav`, `victima.wav`: timbre Qwen opción 0, dicho por Chatterbox.
+Faltan: juez, acusado, testigoMujer, testigoHombre, perita, policia, actuario.
