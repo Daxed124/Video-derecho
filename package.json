@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "hojas": "esbuild scripts/render.tsx --bundle --platform=node --jsx=automatic --outfile=build/render.cjs && node build/render.cjs && for f in salida/hoja-*.svg; do rsvg-convert \"$f\" -o \"${f%.svg}.png\"; done",
-    "escenarios": "esbuild scripts/render-escenarios.tsx --bundle --platform=node --jsx=automatic --outfile=build/esc.cjs && node build/esc.cjs && rsvg-convert salida/hoja-interiores.svg -o salida/hoja-interiores.png && rsvg-convert salida/hoja-exteriores.svg -o salida/hoja-exteriores.png && for f in salida/escenarios/*.svg; do rsvg-convert \"$f\" -o \"${f%.svg}.png\"; done"
+    "escenarios": "esbuild scripts/render-escenarios.tsx --bundle --platform=node --jsx=automatic --outfile=build/esc.cjs && node build/esc.cjs && rsvg-convert salida/hoja-interiores.svg -o salida/hoja-interiores.png && rsvg-convert salida/hoja-exteriores.svg -o salida/hoja-exteriores.png && for f in salida/escenarios/*.svg; do rsvg-convert \"$f\" -o \"${f%.svg}.png\"; done",
+    "revisar": "tsc -p tsconfig.json"
   },
   "keywords": [],
   "author": "",
@@ -14,5 +15,10 @@
     "esbuild": "^0.28.2",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "typescript": "^5.9.3"
   }
 }

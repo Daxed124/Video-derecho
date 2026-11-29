@@ -1,0 +1,2 @@
+{ "compilerOptions": { "jsx": "react-jsx", "strict": false, "noEmit": true, "esModuleInterop": true, "skipLibCheck": true, "target": "ES2020", "moduleResolution": "node", "module": "ESNext", "resolveJsonModule": true },
+  "include": ["src/**/*"] }
