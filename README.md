@@ -150,6 +150,7 @@ Regla: `mezclarPose` ya limita t a 0–1.
 | `explicacion` | Lex explica (despacho o neutro) + cita + dato pro | `escenario`, `pose`, `cara`, `cita{texto,referencia}`, `datoPro`, `acompanante` |
 | `requisitos` | piezas que encajan; hueco rojo si falta una | `requisitos[]`, `activo`, `falta`, `completo` |
 | `audiencia` | sala con juez, MP, defensa, testigo; golpe de mazo | `habla`, `mazoEn`, `mp`, `defensa`, `testigo`, `caras` |
+| `comparacion` | dos columnas (A vs B) con filas que entran una por una; resumen lado a lado | `a`, `b`, `colorA`, `colorB`, `filas[{pregunta,a,b}]`, `en[]` |
 | `fiscalia` | denuncia/entrevista con el MP | `habla`, `visitante`, `caraVisitante`, `policia` |
 
 Todas aceptan `texto` + `tipo` (pregunta · regla · requisito · excepcion · ilicito · licito · cita) para el texto grande de arriba.

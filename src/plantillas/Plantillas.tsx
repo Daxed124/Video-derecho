@@ -204,13 +204,49 @@ export const PlantillaRequisitos: React.FC<Base & { requisitos: string[]; activo
               <rect x={x} y={y} width={w} height={alto} rx={16} fill={completo ? "#43A047" : "#3E8ED0"} stroke="#111" strokeWidth={6} />
               <circle cx={x + 60} cy={y + alto / 2} r={36} fill="#FFFFFF" stroke="#111" strokeWidth={4} />
               <text x={x + 60} y={y + alto / 2 + 14} textAnchor="middle" fontFamily="Arial Black, Arial" fontSize={40} fill="#111">{k + 1}</text>
-              <text x={x + 115} y={y + alto / 2 + 15} fontFamily="Arial" fontWeight={800} fontSize={Math.min(44, (w - 140) / (0.56 * Math.max(6, r.length)))} fill="#FFFFFF">{r}</text>
+              <text x={x + 115} y={y + alto / 2 + 15} fontFamily="Arial" fontWeight={800} fontSize={Math.min(44, (w - 150) / (0.62 * Math.max(6, r.length)))} fill="#FFFFFF">{r}</text>
             </g>
           </g>
         );
       })}
       {completo && <Destello t={i} color="#43A047" max={0.25} dur={12} />}
       {falta !== undefined && <Destello t={i - 8} color="#E53935" max={0.3} dur={10} />}
+      <Txt frame={i} {...b} />
+    </g>
+  );
+};
+
+/** Comparación lado a lado: dos columnas (A vs B) y filas que entran una por una.
+ *  `filas[{pregunta, a, b}]`; `en` = frame en que entra cada fila (por defecto cada 40 f). Lex abajo al centro. */
+export const PlantillaComparacion: React.FC<Base & { a: string; b: string; colorA?: string; colorB?: string; filas: { pregunta: string; a: string; b: string }[]; en?: number[]; cara?: NombreCara }> = ({
+  frame: i, a, b: bTit, colorA = "#E53935", colorB = "#F28C28", filas, en, cara = "enfocado", ...b }) => {
+  const xA = 70, xB = 570, w = 440, yH = 420, alto = 110;
+  const celda = (x: number, y: number, t: string, c: string, k: number) => (
+    <g transform={`translate(${x + w / 2} ${y + alto / 2}) scale(${k}) translate(${-(x + w / 2)} ${-(y + alto / 2)})`}>
+      <rect x={x} y={y} width={w} height={alto} rx={16} fill={c} stroke="#111" strokeWidth={6} />
+      <text x={x + w / 2} y={y + alto / 2 + 15} textAnchor="middle" fontFamily="Arial" fontWeight={800} fontSize={Math.min(44, (w - 40) / (0.56 * Math.max(6, t.length)))} fill="#FFFFFF">{t}</text>
+    </g>
+  );
+  return (
+    <g>
+      <Escenario tipo="neutro" />
+      <Personaje quien="lex" x={540} y={1640 - 252 * 1.05} escala={1.05} pose={mezclarPose(POSES.parado, POSES.explicando, i / 6)} cara={cara} sinObjeto rebote={hablar(i)} parpadeo={parpadeo(i)} />
+      {celda(xA, yH, a, colorA, resorte(i / 10))}
+      {celda(xB, yH, bTit, colorB, resorte((i - 3) / 10))}
+      <text x={540} y={yH + 75} textAnchor="middle" fontFamily="'Lilita One', Arial Black, Arial" fontSize={56} fill="#111" opacity={clamp(i / 8)}>vs</text>
+      {filas.map((f, k) => {
+        const t0 = en?.[k] ?? 12 + k * 40;
+        const y = yH + 170 + k * 210;
+        const p = resorte((i - t0) / 10);
+        if (i < t0) return <g key={k}><rect x={xA} y={y + 60} width={w} height={alto} rx={16} fill="none" stroke="#B9B09A" strokeWidth={5} strokeDasharray="16 12" /><rect x={xB} y={y + 60} width={w} height={alto} rx={16} fill="none" stroke="#B9B09A" strokeWidth={5} strokeDasharray="16 12" /></g>;
+        return (
+          <g key={k}>
+            <text x={540} y={y + 40} textAnchor="middle" fontFamily="Arial" fontWeight={800} fontSize={40} fill="#5A5040" opacity={clamp((i - t0) / 6)}>{f.pregunta}</text>
+            {celda(xA, y + 60, f.a, colorA, p)}
+            {celda(xB, y + 60, f.b, colorB, resorte((i - t0 - 4) / 10))}
+          </g>
+        );
+      })}
       <Txt frame={i} {...b} />
     </g>
   );
@@ -262,6 +298,7 @@ export const PLANTILLAS = {
   clase: PlantillaClase,
   explicacion: PlantillaExplicacion,
   requisitos: PlantillaRequisitos,
+  comparacion: PlantillaComparacion,
   audiencia: PlantillaAudiencia,
   fiscalia: PlantillaFiscalia,
 } as const;
