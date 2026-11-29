@@ -2,12 +2,13 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import fs from "fs";
 import { Personaje } from "../src/personajes";
-import { Escenario, INTERIORES, LUGARES_INFO, CLIMAS, enPiso, TipoEscenario, Lugar, Clima } from "../src/escenarios";
+import { Escenario, INTERIORES, LUGARES_INFO, CLIMAS, enPiso, enCalle, TipoEscenario, Lugar, Clima } from "../src/escenarios";
 
 const out = "salida/escenarios";
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });
 const P = (props: any, x: number, yPie: number, aj = 1) => <Personaje {...props} {...enPiso(x, yPie, aj)} />;
+const C = (props: any, x: number, yPie: number) => <Personaje {...props} {...enCalle(x, yPie)} />;
 
 const detras: Partial<Record<TipoEscenario, React.ReactElement>> = {
   sala: <Personaje quien="juez" x={540} y={760} escala={1.1} cara="enfocado" />,
@@ -24,11 +25,11 @@ const delante: Partial<Record<TipoEscenario, React.ReactElement>> = {
   fiscalia: P({ quien: "victima" }, 230, 1700),
 };
 const repartoExt: Record<Lugar, React.ReactElement> = {
-  colonia: <>{P({ quien: "testigoHombre", pose: "senalando", cara: "sorprendido" }, 260, 1700)}{P({ quien: "policia", espejo: true }, 800, 1640)}</>,
-  comercial: <>{P({ quien: "testigoMujer", pose: "explicando" }, 280, 1680)}{P({ quien: "acusado", pose: "parado", espejo: true }, 800, 1640)}</>,
-  parque: <>{P({ quien: "victima", cara: "triste" }, 300, 1660)}{P({ quien: "testigoHombre", pose: "explicando", espejo: true }, 780, 1720)}</>,
-  juzgado: <>{P({ quien: "lex", cara: "feliz" }, 330, 1700)}{P({ quien: "acusado", espejo: true }, 760, 1660)}</>,
-  cruce: <>{P({ quien: "policia", pose: "explicando" }, 300, 1700)}{P({ quien: "testigoMujer", pose: "senalando", espejo: true }, 800, 1680)}</>,
+  colonia: <>{C({ quien: "policia", espejo: true }, 470, 1330)}{C({ quien: "testigoHombre", pose: "senalando", cara: "sorprendido" }, 230, 1760)}</>,
+  comercial: <>{C({ quien: "acusado", espejo: true }, 460, 1380)}{C({ quien: "testigoMujer", pose: "explicando" }, 250, 1740)}</>,
+  parque: <>{C({ quien: "testigoHombre", pose: "explicando", espejo: true }, 620, 1420)}{C({ quien: "victima", cara: "triste" }, 330, 1780)}</>,
+  juzgado: <>{C({ quien: "acusado", espejo: true }, 640, 1400)}{C({ quien: "lex", cara: "feliz" }, 300, 1760)}</>,
+  cruce: <>{C({ quien: "testigoMujer", pose: "senalando", espejo: true }, 560, 1420)}{C({ quien: "policia", pose: "explicando" }, 240, 1770)}</>,
 };
 
 const interior = (t: TipoEscenario) => <><Escenario tipo={t} />{detras[t]}<Escenario tipo={t} capa="frente" />{delante[t]}</>;

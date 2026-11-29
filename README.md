@@ -85,7 +85,13 @@ import { enPiso } from "./src/escenarios";
 <Personaje quien="lex" {...enPiso(540, 1700)} />          // cerca
 <Personaje quien="mp"  {...enPiso(300, 1250)} />          // lejos
 ```
-Exteriores: personajes en banqueta cercana, yPie 1550–1850.
+Exteriores (perspectiva de calle, horizonte y=1000): usar `enCalle(x, yPie)`, NO `enPiso`.
+```tsx
+import { enCalle } from "./src/escenarios";
+<Personaje quien="lex" {...enCalle(300, 1760)} />   // cerca, banqueta
+<Personaje quien="mp"  {...enCalle(470, 1350)} />   // lejos
+```
+Banqueta izquierda = zona de personajes (x ≈ 200–650 cerca; más al centro conforme se alejan). La calle queda a la derecha.
 
 ## Orden de capas
 ```tsx
