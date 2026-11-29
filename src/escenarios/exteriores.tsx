@@ -45,15 +45,18 @@ const CIELO: Record<Clima, string> = { dia: "#9CC7E8", atardecer: "#F0A35E", noc
 const Nube: React.FC<{ x: number; y: number; s?: number; c?: string }> = ({ x, y, s = 1, c = "#FFFFFF" }) => (
   <path transform={`translate(${x} ${y}) scale(${s})`} d="M-90 20 Q-100 -20 -60 -24 Q-50 -64 -6 -56 Q20 -86 60 -60 Q100 -64 100 -20 Q120 20 80 24 Z" fill={c} stroke={K} strokeWidth={5} strokeLinejoin="round" />
 );
-const Cielo: React.FC<{ clima: Clima }> = ({ clima }) => (
+const Cielo: React.FC<{ clima: Clima; t?: number }> = ({ clima, t = 0 }) => {
+  const dx = (base: number, vel: number) => ((base + t * vel) % 1400) - 160;
+  return (
   <g>
     <rect width={1080} height={HORIZONTE_EXT + 10} fill={CIELO[clima]} />
-    {clima === "dia" && <><circle cx={860} cy={250} r={70} fill="#F7D26A" stroke={K} strokeWidth={SW} /><Nube x={300} y={260} /><Nube x={700} y={420} s={0.6} /></>}
-    {clima === "atardecer" && <><rect y={760} width={1080} height={240} fill="#E57A5A" /><circle cx={540} cy={900} r={110} fill="#F7D26A" stroke={K} strokeWidth={SW} /><Nube x={260} y={330} c="#F5C9A8" /></>}
+    {clima === "dia" && <><circle cx={860} cy={250} r={70} fill="#F7D26A" stroke={K} strokeWidth={SW} /><Nube x={dx(300, 0.6)} y={260} /><Nube x={dx(700, 0.35)} y={420} s={0.6} /></>}
+    {clima === "atardecer" && <><rect y={760} width={1080} height={240} fill="#E57A5A" /><circle cx={540} cy={900} r={110} fill="#F7D26A" stroke={K} strokeWidth={SW} /><Nube x={dx(260, 0.4)} y={330} c="#F5C9A8" /></>}
     {clima === "noche" && <><circle cx={860} cy={240} r={60} fill="#F2E3B3" stroke={K} strokeWidth={SW} />{Array.from({ length: 26 }).map((_, i) => <circle key={i} cx={(i * 211) % 1080} cy={50 + ((i * 97) % 600)} r={3} fill="#F2E3B3" />)}</>}
-    {clima === "lluvia" && <><Nube x={220} y={220} s={1.4} c="#6E7B88" /><Nube x={660} y={170} s={1.2} c="#5F6B77" /><Nube x={960} y={340} s={1.1} c="#6E7B88" /></>}
+    {clima === "lluvia" && <><Nube x={dx(220, 0.5)} y={220} s={1.4} c="#6E7B88" /><Nube x={dx(660, 0.3)} y={170} s={1.2} c="#5F6B77" /><Nube x={dx(960, 0.45)} y={340} s={1.1} c="#6E7B88" /></>}
   </g>
-);
+  );
+};
 
 /* ---------- piezas en perspectiva ---------- */
 const Ventana: React.FC<{ X: number; z1: number; z2: number; h1: number; h2: number; on: boolean; modo: Modo; rejas?: boolean }> = ({ X, z1, z2, h1, h2, on, modo, rejas }) => {
@@ -122,16 +125,71 @@ const Poste: React.FC<{ X: number; z: number; h?: number; modo: Modo; lampara?: 
   );
 };
 
-const Arbol: React.FC<{ X: number; z: number; s?: number; c?: string }> = ({ X, z, s = 1, c = "#4E9A4A" }) => {
+const Arbol: React.FC<{ X: number; z: number; s?: number; c?: string; t?: number }> = ({ X, z, s = 1, c = "#4E9A4A", t = 0 }) => {
   const [x, y] = P(X, z, 0);
   const k = f(z) * s;
+  const meceo = Math.sin(t / 22 + X * 0.003) * 2.2;
+  const claro = c === "#4E9A4A" ? "#6DB862" : "#7FC46F";
   return (
     <g transform={`translate(${x} ${y}) scale(${k})`} stroke={K} strokeWidth={5 / k}>
-      <rect x={-45} y={-900} width={90} height={900} fill="#7A4E2A" />
-      {[[-260, -1150, 340], [240, -1200, 360], [0, -1500, 420]].map(([cx, cy, r], i) => <circle key={i} cx={cx} cy={cy} r={r} fill={c} />)}
+      <path d="M-50 0 L-40 -900 L40 -900 L50 0 Z" fill="#7A4E2A" />
+      <g transform={`rotate(${meceo} 0 -900)`}>
+        {[[-260, -1150, 340], [240, -1200, 360], [0, -1500, 420]].map(([cx, cy, r], i) => <circle key={i} cx={cx} cy={cy} r={r} fill={c} />)}
+        {[[-180, -1280, 120], [160, -1350, 110], [40, -1650, 130]].map(([cx, cy, r], i) => <circle key={`b${i}`} cx={cx} cy={cy} r={r} fill={claro} stroke="none" />)}
+      </g>
     </g>
   );
 };
+/** Hojas cayendo cerca de los árboles (pantalla) */
+const Hojas: React.FC<{ t: number; n?: number }> = ({ t, n = 9 }) => (
+  <g>
+    {Array.from({ length: n }).map((_, i) => {
+      const ciclo = 160 + (i % 4) * 30;
+      const p = ((t + i * 37) % ciclo) / ciclo;
+      const x0 = (i * 131) % 1080;
+      const x = x0 + Math.sin(p * 9 + i) * 40;
+      const y = 700 + p * 1100;
+      return <ellipse key={i} cx={x} cy={y} rx={14} ry={7} fill={i % 3 ? "#7FC46F" : "#E0B43A"} stroke={K} strokeWidth={2} transform={`rotate(${p * 600 + i * 40} ${x} ${y})`} opacity={p > 0.9 ? (1 - p) * 10 : 1} />;
+    })}
+  </g>
+);
+/** Pájaros volando en V */
+const Pajaros: React.FC<{ t: number }> = ({ t }) => (
+  <g fill="none" stroke={K} strokeWidth={4} strokeLinecap="round">
+    {[0, 1, 2].map((i) => {
+      const x = ((t * (2.2 + i * 0.4) + i * 380) % 1400) - 160;
+      const y = 380 + i * 70 + Math.sin(t / 8 + i) * 15;
+      const ala = Math.sin(t / 2 + i * 2) * 10;
+      return <path key={i} d={`M${x - 22} ${y - ala} Q${x - 10} ${y - 10} ${x} ${y} Q${x + 10} ${y - 10} ${x + 22} ${y - ala}`} />;
+    })}
+  </g>
+);
+/** Luciérnagas (noche en parque) */
+const Luciernagas: React.FC<{ t: number }> = ({ t }) => (
+  <g>
+    {Array.from({ length: 14 }).map((_, i) => {
+      const x = (i * 157) % 1080 + Math.sin(t / 20 + i) * 30;
+      const y = 900 + ((i * 91) % 500) + Math.cos(t / 17 + i) * 25;
+      const o = 0.3 + 0.7 * Math.max(0, Math.sin(t / 6 + i * 1.7));
+      return <circle key={i} cx={x} cy={y} r={6} fill="#F7F28A" opacity={o} />;
+    })}
+  </g>
+);
+const Flores: React.FC = () => (
+  <g>
+    {[[-1300, 1.3], [-1050, 1.9], [-1450, 2.6], [1150, 1.5], [1400, 2.2], [1000, 3], [-900, 4], [1250, 4.5]].map(([X, z], i) => {
+      const [x, y] = P(X, z, 0);
+      const k = f(z);
+      const col = ["#E57A5A", "#F2C14E", "#C9A0DC", "#FFFFFF"][i % 4];
+      return (
+        <g key={i} transform={`translate(${x} ${y}) scale(${k})`} stroke={K} strokeWidth={4 / k}>
+          {[-90, -30, 40, 100].map((dx, j) => <line key={j} x1={dx} y1={0} x2={dx * 1.2} y2={-130 - j * 10} stroke="#3F7F3A" strokeWidth={10 / Math.max(k, 0.3) > 18 ? 18 : 10} />)}
+          {[-110, -36, 48, 120].map((dx, j) => <circle key={`f${j}`} cx={dx} cy={-140 - j * 10} r={32} fill={col} />)}
+        </g>
+      );
+    })}
+  </g>
+);
 
 /** Carro visto de atrás, sobre la calle */
 export const CarroAtras: React.FC<{ X: number; z: number; color?: string; luces?: boolean }> = ({ X, z, color = "#E53935", luces }) => {
@@ -256,11 +314,12 @@ const Comercial: React.FC<{ modo: Modo }> = ({ modo }) => {
   );
 };
 
-const Parque: React.FC<{ modo: Modo }> = ({ modo }) => (
+const Parque: React.FC<{ modo: Modo; t?: number }> = ({ modo, t = 0 }) => (
   <g>
     {modo === "base" && <>
       <Q p={frontal(-3000, 4000, 40, 0, 900)} fill="#5D8F4F" sw={2} />
-      {[[-1500, 14], [1900, 12], [-1300, 7], [1700, 6], [-1600, 3.6], [1900, 3.2], [-1700, 1.9]].map(([X, z], i) => <Arbol key={i} X={X} z={z} c={i % 2 ? "#5DAE55" : "#4E9A4A"} />)}
+      <Flores />
+      {[[-1500, 14], [1900, 12], [-1000, 10], [1300, 9], [-1300, 7], [1700, 6], [-1600, 3.6], [1900, 3.2], [-1700, 1.9]].map(([X, z], i) => <Arbol key={i} X={X} z={z} t={t} c={i % 2 ? "#5DAE55" : "#4E9A4A"} />)}
       <Q p={frontal(-1500, -900, 2.4, 260, 330)} fill="#A86B3C" sw={3} />
       <Q p={frontal(-1500, -900, 2.4, 420, 490)} fill="#A86B3C" sw={3} />
       {[-1450, -950].map((X) => <Q key={X} p={frontal(X, X + 40, 2.4, 0, 260)} fill="#2B2B2B" sw={2} />)}
@@ -334,9 +393,9 @@ const Cruce: React.FC<{ modo: Modo; sinCarro?: boolean }> = ({ modo, sinCarro })
   );
 };
 
-const LUGARES: Record<Lugar, React.FC<{ modo: Modo }>> = { colonia: Colonia, comercial: Comercial, parque: Parque, juzgado: Juzgado, cruce: Cruce };
+const LUGARES: Record<Lugar, React.FC<{ modo: Modo; t?: number }>> = { colonia: Colonia, comercial: Comercial, parque: Parque, juzgado: Juzgado, cruce: Cruce };
 
-export const Exterior: React.FC<{ lugar: Lugar; clima: Clima; capa: Capa }> = ({ lugar, clima, capa }) => {
+export const Exterior: React.FC<{ lugar: Lugar; clima: Clima; capa: Capa; t?: number }> = ({ lugar, clima, capa, t = 0 }) => {
   const L = LUGARES[lugar];
   const noche = clima === "noche";
   if (capa === "medio") return null;
@@ -344,11 +403,13 @@ export const Exterior: React.FC<{ lugar: Lugar; clima: Clima; capa: Capa }> = ({
     return (
       <g>
         {noche && <rect width={1080} height={1920} fill="#0B1530" opacity={0.2} />}
+        {lugar === "parque" && clima !== "noche" && clima !== "lluvia" && <Hojas t={t} />}
+        {lugar === "parque" && noche && <Luciernagas t={t} />}
         {clima === "atardecer" && <rect width={1080} height={1920} fill="#F28C28" opacity={0.08} />}
         {clima === "lluvia" && <>
           <rect width={1080} height={1920} fill="#3A4654" opacity={0.1} />
           {Array.from({ length: 160 }).map((_, i) => {
-            const x = (i * 137) % 1120, y = (i * 251) % 1920;
+            const x = ((i * 137 - t * 6) % 1120 + 1120) % 1120, y = ((i * 251) + t * 38) % 1920;
             return <line key={i} x1={x} y1={y} x2={x - 16} y2={y + 56} stroke="#E3EBF3" strokeWidth={4} strokeLinecap="round" opacity={0.7} />;
           })}
         </>}
@@ -357,13 +418,14 @@ export const Exterior: React.FC<{ lugar: Lugar; clima: Clima; capa: Capa }> = ({
   }
   return (
     <g>
-      <Cielo clima={clima} />
+      <Cielo clima={clima} t={t} />
+      {(clima === "dia" || clima === "atardecer") && <Pajaros t={t} />}
       <Suelo lugar={lugar} clima={clima} />
-      <L modo="base" />
+      <L modo="base" t={t} />
       {noche && <rect width={1080} height={1920} fill="#0B1530" opacity={0.45} />}
       {clima === "lluvia" && <rect width={1080} height={1920} fill="#3A4654" opacity={0.25} />}
       {clima === "atardecer" && <rect width={1080} height={1920} fill="#F28C28" opacity={0.12} />}
-      {noche && <L modo="luces" />}
+      {noche && <L modo="luces" t={t} />}
     </g>
   );
 };

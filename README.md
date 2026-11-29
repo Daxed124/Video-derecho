@@ -133,3 +133,43 @@ Regenerar: `npm run escenarios`.
 
 Ejemplos completos: `scripts/demo-hechos.tsx` (ataque en parque de noche, choque en cruce, aparador roto) y `scripts/demo-aula.tsx`. GIFs en `salida/demo-*.gif`.
 Regla: `mezclarPose` ya limita t a 0–1.
+
+# Plantillas (escenas listas) y compositor por guion
+
+**Objetivo: un video nuevo = escribir `guion.json`.** Nada de dibujar escenarios ni programar animaciones desde cero.
+
+`src/plantillas/` — cada plantilla es una escena completa animada (escenario + personajes + efectos + texto). Solo recibe `frame` y datos:
+
+| plantilla | qué hace | props principales |
+|---|---|---|
+| `ataque` | agresor entra, empuja (¡PUM!), víctima retrocede y se defiende | `lugar`, `clima`, `agresor`, `victima`, `golpeEn`, `seDefiende` |
+| `choque` | carro sale de la transversal y choca (¡CRASH!), testigo señala | `clima`, `testigo`, `choqueEn`, `colorA`, `colorB` |
+| `dano` | lanza piedra a aparador, vidrio roto, alarma, huye | `clima`, `quien`, `rompeEn`, `huye` |
+| `exterior` | cualquier lugar/clima con 1–3 personajes que hablan | `lugar`, `clima`, `personajes[{quien,x,yPie,pose,cara,espejo,habla}]` |
+| `clase` | aula auditorio: Lex en tarima, estudiante pregunta | `habla`, `pantalla`, `tiza`, `lexCamina`, `manoArriba` |
+| `explicacion` | Lex explica (despacho o neutro) + cita + dato pro | `escenario`, `pose`, `cara`, `cita{texto,referencia}`, `datoPro`, `acompanante` |
+| `requisitos` | piezas que encajan; hueco rojo si falta una | `requisitos[]`, `activo`, `falta`, `completo` |
+| `audiencia` | sala con juez, MP, defensa, testigo; golpe de mazo | `habla`, `mazoEn`, `mp`, `defensa`, `testigo`, `caras` |
+| `fiscalia` | denuncia/entrevista con el MP | `habla`, `visitante`, `caraVisitante`, `policia` |
+
+Todas aceptan `texto` + `tipo` (pregunta · regla · requisito · excepcion · ilicito · licito · cita) para el texto grande de arriba.
+Todo está vivo solo: parpadeo, rebote al hablar, árboles que se mecen, hojas, pájaros, luciérnagas, lluvia que cae, nubes que avanzan, proyector, reloj.
+
+## guion.json → video
+```json
+{ "escenas": [
+  { "id": "s01", "plantilla": "ataque", "texto": "¿Delito?", "tipo": "pregunta",
+    "props": { "lugar": "parque", "clima": "noche" }, "habla": "lex", "narracion": "…" },
+  { "id": "s02", "plantilla": "clase", "texto": "¿Me puedo defender?",
+    "props": { "habla": "estudiante", "pantalla": "Legítima defensa" }, "habla": "estudiante", "narracion": "…" },
+  { "id": "s03", "plantilla": "requisitos", "texto": "1. Agresión real", "tipo": "requisito",
+    "props": { "requisitos": ["Agresión real","Actual o inminente","Sin derecho","Necesidad","Medios racionales"], "activo": 1 } }
+]}
+```
+Remotion: copiar `src/` y `remotion/` al proyecto, poner `guion.json` en la raíz, `src/duraciones.json` y `public/audio/<id>.mp3` (de Colab o ElevenLabs), y:
+```
+npx remotion render VideoDerecho out/video.mp4 --codec=h264
+```
+`remotion/VideoDerecho.tsx` une escenas con barrido de entrada, audio por escena, música opcional y el aviso legal.
+
+Demos: `salida/demo-plantillas.gif` (mini video hecho solo con plantillas), `salida/demo-parque.gif` (parque vivo de día, noche y lluvia).
