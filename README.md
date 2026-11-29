@@ -113,3 +113,23 @@ Zona de texto: y 230–345. Abajo (y > 1750) se cubre con la interfaz de TikTok/
 
 Archivos: `salida/escenarios/<id>.png` (ejemplo con personajes) y `<id>-vacio.png` (escenario solo). Hojas: `salida/hoja-interiores.png`, `salida/hoja-exteriores.png`.
 Regenerar: `npm run escenarios`.
+
+# Efectos (hechos del caso)
+
+`src/efectos/` — piezas para ataques, choques y daños. Todas reciben `t` = frames desde que empieza el efecto.
+
+| Efecto | Uso |
+|---|---|
+| `sacudida(t, fuerza, dur)` | devuelve `[dx, dy]` para sacudir la escena en un golpe |
+| `<Impacto x y t texto="¡PUM!" />` | estrella con onomatopeya (¡PUM!, ¡CRASH!, ¡ZAS!) |
+| `<LineasImpacto x y t />` | rayas que salen del punto de golpe |
+| `<LineasVelocidad x y alto dir />` | rayas detrás de algo que se mueve |
+| `<Grietas x y t />` + `<Fragmentos x y t piso />` | vidrio roto que cae |
+| `<Humo x y t />` | polvo / humo de choque |
+| `<Destello t color />` | flash de pantalla (blanco golpe, rojo ilícito, verde lícito) |
+| `<Lanzado x1 y1 x2 y2 p>` + `<Piedra />` | objeto lanzado en arco |
+| `<Signo x y t c="!" />` | ¡! o ¿? que rebota sobre un personaje |
+| `<CarroLado X z />` (escenarios) | carro de lado sobre la calle transversal (cruce, z≈2.9) |
+
+Ejemplos completos: `scripts/demo-hechos.tsx` (ataque en parque de noche, choque en cruce, aparador roto) y `scripts/demo-aula.tsx`. GIFs en `salida/demo-*.gif`.
+Regla: `mezclarPose` ya limita t a 0–1.

@@ -32,6 +32,7 @@ export const POSES: Record<NombrePose, Pose> = {
 
 // Para animar: interpolar codo y mano entre dos poses con spring() en Remotion.
 export function mezclarPose(a: Pose, b: Pose, t: number): Pose {
+  t = t < 0 ? 0 : t > 1 ? 1 : t; // nunca extrapolar
   const m = (p: Punto, q: Punto): Punto => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
   return {
     izq: [m(a.izq[0], b.izq[0]), m(a.izq[1], b.izq[1])],

@@ -151,6 +151,23 @@ export const CarroAtras: React.FC<{ X: number; z: number; color?: string; luces?
   );
 };
 
+
+/** Carro visto de lado, sobre un plano a profundidad z (calle transversal). frente: 1 = mira a la derecha */
+export const CarroLado: React.FC<{ X: number; z: number; color?: string; frente?: number; rot?: number; luces?: boolean }> = ({ X, z, color = "#3E8ED0", frente = 1, rot = 0, luces }) => {
+  const [x, y] = P(X, z, 0);
+  const k = f(z);
+  return (
+    <g transform={`translate(${x} ${y}) scale(${k * frente} ${k}) rotate(${rot})`} stroke={K} strokeWidth={10} strokeLinejoin="round">
+      <path d="M-700 -140 Q-700 -330 -600 -340 L-380 -350 L-230 -560 L280 -560 L460 -350 L640 -330 Q720 -310 720 -180 L720 -140 Z" fill={color} />
+      <path d="M-200 -530 L-330 -360 L10 -360 L10 -530 Z M50 -530 L50 -360 L400 -360 L260 -530 Z" fill="#CFE6F5" strokeWidth={8} />
+      <line x1={30} y1={-350} x2={30} y2={-150} strokeWidth={6} />
+      {[-430, 450].map((wx) => <g key={wx}><circle cx={wx} cy={-120} r={125} fill="#2B2B2B" /><circle cx={wx} cy={-120} r={50} fill="#9AA3AD" /></g>)}
+      <rect x={680} y={-300} width={45} height={60} fill={luces ? LUZ : "#F5F0E6"} strokeWidth={6} />
+      <rect x={-715} y={-300} width={35} height={60} fill="#B23A3A" strokeWidth={6} />
+    </g>
+  );
+};
+
 /* ---------- suelo (banquetas + calle) ---------- */
 const Z_FIN = 60;
 const Suelo: React.FC<{ lugar: Lugar; clima: Clima }> = ({ lugar, clima }) => {
@@ -280,7 +297,7 @@ const Juzgado: React.FC<{ modo: Modo }> = ({ modo }) => {
   );
 };
 
-const Cruce: React.FC<{ modo: Modo }> = ({ modo }) => {
+const Cruce: React.FC<{ modo: Modo; sinCarro?: boolean }> = ({ modo, sinCarro }) => {
   const z1 = 2.4, z2 = 3.4; // calle transversal
   const izq: [number, number, number, string][] = [[0.6, z1, 2300, "#B5533C"], [z2, 6, 2000, "#7FB7A4"], [6, 40, 2200, "#E8D9C0"]];
   const der: [number, number, number, string][] = [[z2, 7, 2100, "#C9A0DC"], [7, 40, 2500, "#B4BCC4"]];
