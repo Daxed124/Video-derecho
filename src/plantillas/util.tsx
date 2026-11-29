@@ -42,12 +42,19 @@ export const TarjetaCita: React.FC<{ frame: number; texto: string; referencia: s
   if (frame < 0) return null;
   const k = resorte(frame / 14);
   const subrayado = clamp((frame - 10) / 40);
+  // corta en renglones de ~28 caracteres (fuente fija y legible, la tarjeta crece)
+  const lineas: string[] = [];
+  for (const p of texto.split(" ")) {
+    const u = lineas.length - 1;
+    if (u >= 0 && (lineas[u] + " " + p).length <= 28) lineas[u] += " " + p; else lineas.push(p);
+  }
+  const d = (lineas.length - 1) * 30;
   return (
     <g transform={`translate(540 ${y}) scale(${k}) translate(-540 ${-y})`}>
-      <rect x={110} y={y - 150} width={860} height={300} rx={14} fill="#F5F0E6" stroke="#111" strokeWidth={6} />
-      <text x={540} y={y - 30} textAnchor="middle" fontFamily="Merriweather, Lora, Georgia, serif" fontSize={Math.min(52, 1500 / Math.max(20, texto.length))} fill="#222">{texto}</text>
-      <line x1={200} y1={y + 10} x2={200 + 680 * subrayado} y2={y + 10} stroke="#E0B43A" strokeWidth={8} strokeLinecap="round" />
-      <text x={540} y={y + 90} textAnchor="middle" fontFamily="Arial" fontWeight={800} fontSize={40} fill="#7A4E2A">{referencia}</text>
+      <rect x={110} y={y - 150 - d} width={860} height={300 + 2 * d} rx={14} fill="#F5F0E6" stroke="#111" strokeWidth={6} />
+      {lineas.map((l, j) => <text key={j} x={540} y={y - 30 - d + j * 60} textAnchor="middle" fontFamily="Merriweather, Lora, Georgia, serif" fontSize={44} fill="#222">{l}</text>)}
+      <line x1={200} y1={y + 10 + d} x2={200 + 680 * subrayado} y2={y + 10 + d} stroke="#E0B43A" strokeWidth={8} strokeLinecap="round" />
+      <text x={540} y={y + 90 + d} textAnchor="middle" fontFamily="Arial" fontWeight={800} fontSize={40} fill="#7A4E2A">{referencia}</text>
     </g>
   );
 };

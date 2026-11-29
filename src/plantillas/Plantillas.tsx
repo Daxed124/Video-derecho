@@ -76,9 +76,9 @@ export const PlantillaChoque: React.FC<Base & { clima?: Clima; testigo?: string;
   );
 };
 
-/** Daño a propiedad: avienta una piedra a un aparador y huye (≈45 f). */
-export const PlantillaDano: React.FC<Base & { clima?: Clima; quien?: string; rompeEn?: number; huye?: boolean }> = ({
-  frame: i, clima = "dia", quien = "acusado", rompeEn = 18, huye = true, ...b }) => {
+/** Daño a propiedad: avienta una piedra a un aparador y huye (≈45 f). `humo`: incendio dentro del local (rescate / estado de necesidad). */
+export const PlantillaDano: React.FC<Base & { clima?: Clima; quien?: string; rompeEn?: number; huye?: boolean; humo?: boolean }> = ({
+  frame: i, clima = "dia", quien = "acusado", rompeEn = 18, huye = true, humo = false, ...b }) => {
   const [vx, vy] = [180, 1270];
   const [sx, sy] = sacudida(i - rompeEn, 8, 8);
   const h = huye ? easeOut((i - rompeEn - 8) / 12) : 0;
@@ -91,6 +91,7 @@ export const PlantillaDano: React.FC<Base & { clima?: Clima; quien?: string; rom
     <g>
       <g transform={`translate(${sx} ${sy})`}>
         <Escenario tipo="exterior" lugar="comercial" clima={clima} t={i} />
+        {humo && <polygon points="158,1080 199,1110 199,1475 158,1502" fill="#F28C28" opacity={0.45 + 0.2 * Math.sin(i * 0.9) * Math.sin(i * 0.37)} />}
         {i >= rompeEn && <polygon points="158,1080 199,1110 199,1475 158,1502" fill="#FFFFFF" opacity={0.25} />}
         <Grietas x={vx} y={vy} t={i - rompeEn} r={70} />
         <Fragmentos x={vx} y={vy} t={i - rompeEn} piso={1500} n={10} />
@@ -101,6 +102,8 @@ export const PlantillaDano: React.FC<Base & { clima?: Clima; quien?: string; rom
         {h > 0 && h < 1 && <LineasVelocidad x={xa - 90} y={1680} alto={400} dir={1} />}
         <Impacto x={vx + 40} y={vy - 60} t={i - rompeEn} s={0.6} texto="¡CRASH!" />
         <Escenario tipo="exterior" lugar="comercial" clima={clima} capa="frente" t={i} />
+        {humo && <ellipse cx={180} cy={1290} rx={150} ry={230} fill="#F28C28" opacity={0.22 + 0.1 * Math.sin(i * 0.9) * Math.sin(i * 0.37)} />}
+        {humo && [0, 1, 2, 3, 4, 5].map((k) => <Humo key={k} x={140 + (k % 3) * 50} y={1080 - (k % 2) * 70} t={((i + k * 12) % 72) * 0.6} s={1.2} color="#4A4644" dur={60} />)}
       </g>
       {alarma && <rect width={1080} height={1920} fill="#E53935" opacity={0.16} />}
       <Txt frame={i} {...b} />
