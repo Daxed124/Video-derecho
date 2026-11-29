@@ -145,7 +145,7 @@ Regla: `mezclarPose` ya limita t a 0–1.
 | `ataque` | agresor entra, empuja (¡PUM!), víctima retrocede y se defiende | `lugar`, `clima`, `agresor`, `victima`, `golpeEn`, `seDefiende` |
 | `choque` | carro sale de la transversal y choca (¡CRASH!), testigo señala | `clima`, `testigo`, `choqueEn`, `colorA`, `colorB` |
 | `dano` | lanza piedra a aparador, vidrio roto, alarma, huye | `clima`, `quien`, `rompeEn`, `huye` |
-| `exterior` | cualquier lugar/clima con 1–3 personajes que hablan | `lugar`, `clima`, `personajes[{quien,x,yPie,pose,cara,espejo,habla}]` |
+| `exterior` | cualquier lugar/clima con 1–3 personajes que hablan | `lugar`, `clima`, `letrero` (solo juzgado), `personajes[{quien,x,yPie,pose,cara,espejo,habla}]` |
 | `clase` | aula auditorio: Lex en tarima, estudiante pregunta | `habla`, `pantalla`, `tiza`, `lexCamina`, `manoArriba` |
 | `explicacion` | Lex explica (despacho o neutro) + cita + dato pro | `escenario`, `pose`, `cara`, `cita{texto,referencia}`, `datoPro`, `acompanante` |
 | `requisitos` | piezas que encajan; hueco rojo si falta una | `requisitos[]`, `activo`, `falta`, `completo` |
@@ -173,3 +173,6 @@ npx remotion render VideoDerecho out/video.mp4 --codec=h264
 `remotion/VideoDerecho.tsx` une escenas con barrido de entrada, audio por escena, música opcional y el aviso legal.
 
 Demos: `salida/demo-plantillas.gif` (mini video hecho solo con plantillas), `salida/demo-parque.gif` (parque vivo de día, noche y lluvia).
+
+
+**Juzgado:** el edificio sale SIN nombre de institución. `letrero="…"` solo si el usuario lo confirma (ej. qué tribunal o poder judicial es).

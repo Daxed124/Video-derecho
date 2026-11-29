@@ -109,10 +109,10 @@ export const PlantillaDano: React.FC<Base & { clima?: Clima; quien?: string; rom
 };
 
 /** Exterior genérico con 1–3 personajes que hablan/reaccionan (cualquier lugar y clima). */
-export const PlantillaExterior: React.FC<Base & { lugar?: Lugar; clima?: Clima; personajes: { quien: string; x: number; yPie: number; pose?: NombrePose; cara?: NombreCara; espejo?: boolean; habla?: boolean }[] }> = ({
-  frame: i, lugar = "colonia", clima = "dia", personajes, ...b }) => (
+export const PlantillaExterior: React.FC<Base & { lugar?: Lugar; clima?: Clima; letrero?: string; personajes: { quien: string; x: number; yPie: number; pose?: NombrePose; cara?: NombreCara; espejo?: boolean; habla?: boolean }[] }> = ({
+  frame: i, lugar = "colonia", clima = "dia", letrero, personajes, ...b }) => (
   <g>
-    <Escenario tipo="exterior" lugar={lugar} clima={clima} t={i} />
+    <Escenario tipo="exterior" lugar={lugar} clima={clima} t={i} letrero={letrero} />
     {personajes.map((p, k) => <Personaje key={k} quien={p.quien} {...enCalle(p.x, p.yPie)} pose={p.pose} cara={p.cara} espejo={p.espejo} rebote={hablar(i, !!p.habla)} parpadeo={parpadeo(i, k)} />)}
     <Escenario tipo="exterior" lugar={lugar} clima={clima} capa="frente" t={i} />
     <Txt frame={i} {...b} />

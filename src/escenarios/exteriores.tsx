@@ -328,7 +328,8 @@ const Parque: React.FC<{ modo: Modo; t?: number }> = ({ modo, t = 0 }) => (
   </g>
 );
 
-const Juzgado: React.FC<{ modo: Modo }> = ({ modo }) => {
+/** letrero: nombre de la institución. Vacío por defecto: solo se pone si el usuario lo confirma. */
+const Juzgado: React.FC<{ modo: Modo; letrero?: string }> = ({ modo, letrero }) => {
   const z = 3.4; // fachada frontal del juzgado
   const ventanas = [0, 1, 2, 3].map((k) => <Q key={k} p={frontal(-1450 + k * 160, -1350 + k * 160, z, 1300, 1650)} fill={modo === "luces" ? (lit(k) ? LUZ : "none") : "#6C8BA6"} sw={modo === "luces" && !lit(k) ? 0 : 3} />);
   if (modo === "luces") return (
@@ -347,7 +348,8 @@ const Juzgado: React.FC<{ modo: Modo }> = ({ modo }) => {
       <polygon points={pts([P(-600, z, 2700), P(540, z, 3500), P(1680, z, 2700)])} fill="#E8D9C0" stroke={K} strokeWidth={SW} strokeLinejoin="round" />
       {(() => { const [x, y] = P(540, z, 3050); return <circle cx={x} cy={y} r={150 * f(z)} fill="#E0B43A" stroke={K} strokeWidth={4} />; })()}
       <Q p={frontal(-300, 1380, z, 2380, 2600)} fill="#1E2A44" sw={4} />
-      {(() => { const [x, y] = P(540, z, 2440); return <Texto x={x} y={y} t="PODER JUDICIAL" s={150 * f(z)} c="#E0B43A" />; })()}
+      {letrero ? (() => { const [x, y] = P(540, z, 2440); return <Texto x={x} y={y} t={letrero} s={Math.min(150, 2000 / Math.max(8, letrero.length)) * f(z)} c="#E0B43A" />; })()
+        : (() => { const [a, b] = [P(-200, z, 2490), P(1280, z, 2490)]; return <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#E0B43A" strokeWidth={6} />; })()}
       {[-380, -80, 220, 860, 1160, 1460].map((X) => <Q key={X} p={frontal(X - 70, X + 70, z, 0, 2300)} fill="#F5F0E6" sw={4} />)}
       <Q p={frontal(380, 700, z, 0, 1000)} fill="#5A3A20" sw={4} />
       {[0, 1, 2, 3].map((i) => <Q key={i} p={pts([P(-600 - i * 60, z - i * 0.12, 0), P(1680 + i * 60, z - i * 0.12, 0), P(1680 + i * 60, z - (i + 1) * 0.12, 0), P(-600 - i * 60, z - (i + 1) * 0.12, 0)])} fill={i % 2 ? "#D9D2C5" : "#C9C3B8"} sw={3} />)}
@@ -393,9 +395,9 @@ const Cruce: React.FC<{ modo: Modo; sinCarro?: boolean }> = ({ modo, sinCarro })
   );
 };
 
-const LUGARES: Record<Lugar, React.FC<{ modo: Modo; t?: number }>> = { colonia: Colonia, comercial: Comercial, parque: Parque, juzgado: Juzgado, cruce: Cruce };
+const LUGARES: Record<Lugar, React.FC<{ modo: Modo; t?: number; letrero?: string }>> = { colonia: Colonia, comercial: Comercial, parque: Parque, juzgado: Juzgado, cruce: Cruce };
 
-export const Exterior: React.FC<{ lugar: Lugar; clima: Clima; capa: Capa; t?: number }> = ({ lugar, clima, capa, t = 0 }) => {
+export const Exterior: React.FC<{ lugar: Lugar; clima: Clima; capa: Capa; t?: number; letrero?: string }> = ({ lugar, clima, capa, t = 0, letrero }) => {
   const L = LUGARES[lugar];
   const noche = clima === "noche";
   if (capa === "medio") return null;
@@ -421,11 +423,11 @@ export const Exterior: React.FC<{ lugar: Lugar; clima: Clima; capa: Capa; t?: nu
       <Cielo clima={clima} t={t} />
       {(clima === "dia" || clima === "atardecer") && <Pajaros t={t} />}
       <Suelo lugar={lugar} clima={clima} />
-      <L modo="base" t={t} />
+      <L modo="base" t={t} letrero={letrero} />
       {noche && <rect width={1080} height={1920} fill="#0B1530" opacity={0.45} />}
       {clima === "lluvia" && <rect width={1080} height={1920} fill="#3A4654" opacity={0.25} />}
       {clima === "atardecer" && <rect width={1080} height={1920} fill="#F28C28" opacity={0.12} />}
-      {noche && <L modo="luces" t={t} />}
+      {noche && <L modo="luces" t={t} letrero={letrero} />}
     </g>
   );
 };
@@ -434,7 +436,7 @@ export const LUGARES_INFO: { id: Lugar; nombre: string; uso: string }[] = [
   { id: "colonia", nombre: "Colonia", uso: "Hechos en barrio, vecinos, robo a casa" },
   { id: "comercial", nombre: "Calle comercial", uso: "Compras, contratos, robo, consumidor" },
   { id: "parque", nombre: "Parque", uso: "Hechos en vía pública, testigos" },
-  { id: "juzgado", nombre: "Fuera del juzgado", uso: "Llegar a audiencia, sentencia" },
+  { id: "juzgado", nombre: "Fuera del juzgado", uso: "Llegar a audiencia, sentencia (letrero solo si el usuario lo confirma)" },
   { id: "cruce", nombre: "Cruce vial", uso: "Accidentes de tránsito, daños" },
 ];
 export const CLIMAS: Clima[] = ["dia", "atardecer", "noche", "lluvia"];
