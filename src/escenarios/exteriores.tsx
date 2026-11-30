@@ -508,30 +508,27 @@ const Comercial: React.FC<{ modo: Modo }> = ({ modo }) => {
   );
 };
 
-/** Banca de parque vista de frente: patas de hierro, asiento de tablas (se ve su cara de arriba), respaldo y brazos. */
-const Banca: React.FC<{ X1: number; X2: number; z: number }> = ({ X1, X2, z }) => {
-  const zb = z + 0.12; // respaldo un poco más atrás
+/** Banca de parque a la orilla del camino, mirando hacia él (+X). Va a lo largo del camino (z1..z2), en X = orilla. */
+const Banca: React.FC<{ X: number; z1: number; z2: number }> = ({ X, z1, z2 }) => {
+  const Xa = X - 150; // respaldo, más lejos del camino
   const H = 160, M = "#7A4E2A", M2 = "#A86B3C", F = "#2B2B2B";
-  const tablas = [0, 1, 2].map((i) => {
-    const za = z + (i * 0.11) / 3, zc = z + ((i + 1) * 0.11) / 3 - 0.008;
-    return <Q key={i} p={pts([P(X1, za, H), P(X2, za, H), P(X2, zc, H), P(X1, zc, H)])} fill={i % 2 ? M2 : "#B57A47"} sw={2} />;
-  });
+  const pata = (XX: number, z: number, h: number) => { const [a, b2] = [P(XX, z, 0), P(XX, z, h)]; return <line x1={a[0]} y1={a[1]} x2={b2[0]} y2={b2[1]} stroke={F} strokeWidth={Math.max(3, 30 * f(z))} strokeLinecap="round" />; };
+  const zs = [z1 + 0.04, z2 - 0.04];
   return (
     <g>
-      {/* patas traseras y respaldo */}
-      {[X1 + 40, X2 - 40].map((X) => <Q key={X} p={frontal(X - 18, X + 18, zb, 0, 470)} fill={F} sw={2} />)}
-      {[300, 380].map((h, i) => <Q key={h} p={frontal(X1 - 10, X2 + 10, zb, h, h + 60)} fill={i ? M2 : M} sw={2.5} />)}
-      {/* asiento */}
-      {tablas}
-      <Q p={frontal(X1, X2, z, H - 30, H)} fill={M} sw={2.5} />
+      {/* patas traseras y respaldo (dos tablas) */}
+      {zs.map((z) => <g key={z}>{pata(Xa, z, 470)}</g>)}
+      <Q p={enMuro(Xa, z1, z2, 300, 360)} fill={M} sw={2.5} />
+      <Q p={enMuro(Xa, z1, z2, 390, 450)} fill={M2} sw={2.5} />
+      {/* asiento: tres tablas (cara de arriba) + canto */}
+      {[0, 1, 2].map((i) => { const xa = Xa + 10 + i * 48, xb = xa + 42; return <Q key={i} p={pts([P(xa, z1, H), P(xb, z1, H), P(xb, z2, H), P(xa, z2, H)])} fill={i % 2 ? M2 : "#B57A47"} sw={2} />; })}
+      <Q p={enMuro(X, z1, z2, H - 30, H)} fill={M} sw={2.5} />
       {/* patas delanteras y brazos */}
-      {[X1 + 40, X2 - 40].map((X) => (
-        <g key={X}>
-          <Q p={frontal(X - 18, X + 18, z, 0, H - 30)} fill={F} sw={2} />
-          <Q p={pts([P(X - 14, z, 250), P(X + 14, z, 250), P(X + 14, zb, 250), P(X - 14, zb, 250)])} fill={F} sw={2} />
-          <Q p={frontal(X - 14, X + 14, z, H, 250)} fill={F} sw={2} />
-        </g>
-      ))}
+      {zs.map((z) => <g key={`f${z}`}>
+        {pata(X - 10, z, H - 30)}
+        <Q p={pts([P(Xa, z, 250), P(X, z, 250), P(X, z, 275), P(Xa, z, 275)])} fill={F} sw={2} />
+        {pata(X - 10, z, 270)}
+      </g>)}
     </g>
   );
 };
@@ -542,7 +539,7 @@ const Parque: React.FC<{ modo: Modo; t?: number }> = ({ modo, t = 0 }) => (
       <Q p={frontal(-3000, 4000, 40, 0, 900)} fill="#5D8F4F" sw={2} />
       <Flores />
       {[[-1500, 14], [1900, 12], [-1000, 10], [1300, 9], [-1300, 7], [1700, 6], [-1600, 3.6], [1900, 3.2], [-1700, 1.9]].map(([X, z], i) => <Arbol key={i} X={X} z={z} t={t} c={i % 2 ? "#5DAE55" : "#4E9A4A"} />)}
-      <Banca X1={-1260} X2={-770} z={3.6} />
+      <Banca X={-760} z1={2.6} z2={3.4} />
     </>}
     {[10, 4.5, 2].map((z, i) => <Poste key={z} X={i % 2 ? 1100 : -850} z={z} h={2900} calle={i % 2 ? -1 : 1} modo={modo} />)}
   </g>
@@ -581,8 +578,8 @@ const Juzgado: React.FC<{ modo: Modo; letrero?: string }> = ({ modo, letrero }) 
       {/* guarniciones: fin de la banqueta y orilla de la plaza */}
       <Q p={pts([P(-6000, 2.3, 0), P(250, 2.3, 0), P(250, 2.3, 55), P(-6000, 2.3, 55)])} fill="#9A948A" sw={2} />
       <Q p={pts([P(1700, 2.3, 0), P(8000, 2.3, 0), P(8000, 2.3, 55), P(1700, 2.3, 55)])} fill="#9A948A" sw={2} />
-      {/* paso de cebra: continúa la banqueta (X -700..250) cruzando la calle; franjas paralelas al sentido de la marcha */}
-      {Array.from({ length: 6 }).map((_, i) => { const xa = -640 + i * 150; return <Q key={i} p={enPisoQ(xa, xa + 85, 2.35, 2.85)} fill="#F5F0E6" sw={0} />; })}
+      {/* paso de cebra: continúa la banqueta (X -700..250); franjas a lo largo de la calle transversal */}
+      {Array.from({ length: 5 }).map((_, i) => { const za = 2.35 + i * 0.105; return <Q key={i} p={enPisoQ(-620, 180, za, za + 0.055)} fill="#F5F0E6" sw={0} />; })}
       {/* línea de alto del carril */}
       <Q p={enPisoQ(250, 1700, 2.22, 2.27)} fill="#F5F0E6" sw={0} />
       {piso(2.9, ZM + 2, "#D9CFBF", -6000, 8000, 3)}
