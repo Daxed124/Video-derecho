@@ -59,16 +59,75 @@ const Cielo: React.FC<{ clima: Clima; t?: number }> = ({ clima, t = 0 }) => {
 };
 
 /* ---------- piezas en perspectiva ---------- */
-const Ventana: React.FC<{ X: number; z1: number; z2: number; h1: number; h2: number; on: boolean; modo: Modo; rejas?: boolean }> = ({ X, z1, z2, h1, h2, on, modo, rejas }) => {
+/** mezcla un color #RRGGBB con negro (k>0) o con blanco (k<0) */
+const tono = (hex: string, k: number) => {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(k >= 0 ? v * (1 - k) : v + (255 - v) * -k));
+  return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+};
+const CORTINAS = ["#E57373", "#F2C14E", "#7FB7A4", "#C9A0DC"];
+
+/** Ventana con marco, vidrio, travesaños, repisa y a veces cortina o interior oscuro */
+const Ventana: React.FC<{ X: number; z1: number; z2: number; h1: number; h2: number; on: boolean; modo: Modo; rejas?: boolean; v?: number }> = ({ X, z1, z2, h1, h2, on, modo, rejas, v = 0 }) => {
   if (modo === "luces") return on ? <Q p={enMuro(X, z1, z2, h1, h2)} fill={LUZ} sw={3} /> : null;
+  const dz = (z2 - z1) * 0.1;
+  const zm = (z1 + z2) / 2, hm = (h1 + h2) / 2;
+  const [a, b] = [P(X, zm, h1), P(X, zm, h2)];
+  const [c, d] = [P(X, z1, hm), P(X, z2, hm)];
   return (
     <g>
-      <Q p={enMuro(X, z1, z2, h1, h2)} fill="#6C8BA6" sw={3} />
+      <Q p={enMuro(X, z1 - dz, z2 + dz, h1 - 35, h2 + 35)} fill="#F5F0E6" sw={3} />
+      <Q p={enMuro(X, z1, z2, h1, h2)} fill={v === 3 ? "#3B4F63" : "#6C8BA6"} sw={2.5} />
+      {v === 1 && <Q p={enMuro(X, z1, z1 + (z2 - z1) * 0.55, hm - 20, h2)} fill={CORTINAS[Math.abs(Math.round(z1 * 10)) % 4]} sw={2} op={0.9} />}
+      <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={K} strokeWidth={2.5} />
+      <line x1={c[0]} y1={c[1]} x2={d[0]} y2={d[1]} stroke={K} strokeWidth={2.5} />
+      <Q p={enMuro(X, z1 - dz * 1.6, z2 + dz * 1.6, h1 - 80, h1 - 35)} fill="#B9B09A" sw={2.5} />
       {rejas && [0.25, 0.5, 0.75].map((t) => {
         const z = z1 + (z2 - z1) * t;
-        const [a, b] = [P(X, z, h1), P(X, z, h2)];
-        return <line key={t} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={K} strokeWidth={2.5} />;
+        const [p1, p2] = [P(X, z, h1), P(X, z, h2)];
+        return <line key={t} x1={p1[0]} y1={p1[1]} x2={p2[0]} y2={p2[1]} stroke={K} strokeWidth={2.5} />;
       })}
+    </g>
+  );
+};
+
+/** Balcón con barandal (sale de la fachada hacia la calle) */
+const Balcon: React.FC<{ X: number; z1: number; z2: number; h: number; izq: boolean }> = ({ X, z1, z2, h, izq }) => {
+  const Xo = X + (izq ? 230 : -230); // la fachada izquierda mira a +X
+  const barras = Math.max(4, Math.round((z2 - z1) * 22));
+  return (
+    <g>
+      <Q p={pts([P(X, z1, h), P(X, z2, h), P(Xo, z2, h), P(Xo, z1, h)])} fill="#B9B09A" sw={3} />
+      <Q p={enMuro(Xo, z1, z2, h - 60, h)} fill="#CFC8B8" sw={3} />
+      {Array.from({ length: barras + 1 }).map((_, k) => {
+        const z = z1 + ((z2 - z1) * k) / barras;
+        const [p1, p2] = [P(Xo, z, h), P(Xo, z, h + 330)];
+        return <line key={k} x1={p1[0]} y1={p1[1]} x2={p2[0]} y2={p2[1]} stroke="#2B2B2B" strokeWidth={2.5} />;
+      })}
+      <Q p={enMuro(Xo, z1, z2, h + 310, h + 345)} fill="#2B2B2B" sw={3} />
+    </g>
+  );
+};
+
+/** Tinaco (tanque de agua) sobre la azotea */
+const Tinaco: React.FC<{ X1: number; X2: number; z: number; h: number }> = ({ X1, X2, z, h }) => {
+  const [a] = [P(X1, z, h)], [b] = [P(X2, z, h)], [t1] = [P(X1, z, h + 330)], [t2] = [P(X2, z, h + 330)];
+  const w = b[0] - a[0], rx = w / 2, ry = rx * 0.28;
+  return (
+    <g>
+      <path d={`M${a[0]} ${a[1]} L${t1[0]} ${t1[1]} A${rx} ${ry} 0 0 1 ${t2[0]} ${t2[1]} L${b[0]} ${b[1]} A${rx} ${ry} 0 0 1 ${a[0]} ${a[1]} Z`} fill="#2F3338" stroke={K} strokeWidth={3} />
+      <ellipse cx={(t1[0] + t2[0]) / 2} cy={t1[1]} rx={rx} ry={ry} fill="#4A5058" stroke={K} strokeWidth={3} />
+      <line x1={a[0] + w * 0.3} y1={t1[1] + ry} x2={a[0] + w * 0.3} y2={a[1]} stroke="#FFFFFF" strokeWidth={Math.max(2, w * 0.05)} opacity={0.18} />
+    </g>
+  );
+};
+const Antena: React.FC<{ X: number; z: number; h: number }> = ({ X, z, h }) => {
+  const [a, b] = [P(X, z, h), P(X, z, h + 520)];
+  const w = 70 * f(z);
+  return (
+    <g stroke={K} strokeWidth={Math.max(2, 5 * f(z))} strokeLinecap="round">
+      <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />
+      {[0.55, 0.75, 0.95].map((t, i) => { const y = a[1] + (b[1] - a[1]) * t; return <line key={i} x1={a[0] - w * (1 - i * 0.2)} y1={y} x2={a[0] + w * (1 - i * 0.2)} y2={y} />; })}
     </g>
   );
 };
@@ -83,19 +142,55 @@ const Edificio: React.FC<{ X: number; z1: number; z2: number; h: number; color: 
     for (let k = 0; k < vent; k++) {
       if (p === 0 && k === 0 && tipo !== "oficina") continue; // lugar de la puerta
       const zc = z1 + ((z2 - z1) * (k + 0.5)) / vent;
-      const dz = ((z2 - z1) / vent) * 0.28;
-      ventanas.push(<Ventana key={`${p}-${k}`} X={X} z1={zc - dz} z2={zc + dz} h1={p * 1050 + 380} h2={p * 1050 + 760} on={lit(i + p * 3 + k)} modo={modo} rejas={tipo === "casa"} />);
+      const dz = ((z2 - z1) / vent) * (tipo === "oficina" ? 0.36 : 0.26);
+      const v = tipo === "oficina" ? 0 : (i + p * 2 + k) % 4;
+      ventanas.push(<Ventana key={`${p}-${k}`} X={X} z1={zc - dz} z2={zc + dz} h1={p * 1050 + 380} h2={p * 1050 + (tipo === "oficina" ? 800 : 740)} on={lit(i + p * 3 + k)} modo={modo} rejas={tipo === "casa" && p === 0} v={v} />);
     }
   }
   if (modo === "luces") return <g>{ventanas}</g>;
   const zp1 = z1 + (z2 - z1) * 0.12, zp2 = z1 + (z2 - z1) * 0.32;
+  const dp = (zp2 - zp1) * 0.12;
+  const zk = zp1 + (zp2 - zp1) * 0.8;
   return (
     <g>
+      {/* azotea: va detrás de la fachada para que el parapeto tape su base */}
+      {tipo === "casa" && (i % 2 === 0
+        ? <Tinaco X1={izq ? X - 210 : X + 30} X2={izq ? X - 30 : X + 210} z={(z1 + z2) / 2} h={h + 20} />
+        : <Antena X={izq ? X - 110 : X + 110} z={(z1 + z2) / 2} h={h + 20} />)}
       <Q p={enMuro(X, z1, z2, 0, h)} fill={color} sw={SW} />
+      {/* zoclo */}
+      <Q p={enMuro(X, z1, z2, 0, 150)} fill={tono(color, 0.22)} sw={2.5} />
+      {/* cintas entre pisos */}
+      {Array.from({ length: pisos - 1 }).map((_, p) => <Q key={p} p={enMuro(X, z1, z2, (p + 1) * 1050 - 40, (p + 1) * 1050 + 40)} fill="#D9D2C5" sw={2.5} />)}
+      {/* cornisa */}
       <Q p={enMuro(X, z1, z2, h - 60, h + 40)} fill="#D9D2C5" sw={3} />
-      {tipo === "casa" && <Q p={frontal(izq ? X - 260 : X + 80, izq ? X - 80 : X + 260, (z1 + z2) / 2, h + 40, h + 380)} fill="#2B2B2B" sw={3} />}
-      {tipo !== "oficina" && <Q p={enMuro(X, zp1, zp2, 0, 780)} fill={tipo === "tienda" ? "#9CC7E8" : "#7A4E2A"} sw={3} />}
+      <Q p={enMuro(X, z1, z2, h - 140, h - 60)} fill={tono(color, 0.12)} sw={2} />
+      {tipo === "oficina" && <Q p={enMuro(X, z1, z2, h + 40, h + 190)} fill={tono(color, 0.1)} sw={3} />}
+      {/* puerta con marco, dintel, paneles y perilla */}
+      {tipo !== "oficina" && <>
+        <Q p={enMuro(X, zp1 - dp, zp2 + dp, 0, 840)} fill="#F5F0E6" sw={3} />
+        <Q p={enMuro(X, zp1, zp2, 0, 780)} fill={tipo === "tienda" ? "#9CC7E8" : "#7A4E2A"} sw={3} />
+        {tipo === "casa" && <>
+          <Q p={enMuro(X, zp1 + (zp2 - zp1) * 0.12, zp1 + (zp2 - zp1) * 0.88, 80, 420)} fill={tono("#7A4E2A", 0.2)} sw={2} />
+          <Q p={enMuro(X, zp1 + (zp2 - zp1) * 0.12, zp1 + (zp2 - zp1) * 0.88, 470, 720)} fill={tono("#7A4E2A", 0.2)} sw={2} />
+          {(() => { const [x, y] = P(X, zk, 380); return <circle cx={x} cy={y} r={Math.max(2, 22 * f(zk))} fill="#E0B43A" stroke={K} strokeWidth={2} />; })()}
+        </>}
+        {tipo === "tienda" && (() => { const [a, b] = [P(X, (zp1 + zp2) / 2, 0), P(X, (zp1 + zp2) / 2, 780)]; return <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={K} strokeWidth={2.5} />; })()}
+        <Q p={enMuro(X, zp1 - dp * 2, zp2 + dp * 2, 840, 900)} fill="#B9B09A" sw={2.5} />
+      </>}
+      {/* aparador de la tienda con reflejo */}
+      {tipo === "tienda" && <>
+        <Q p={enMuro(X, zp2 + dp * 3, z2 - (z2 - z1) * 0.06, 150, 740)} fill="#BFE0F2" sw={3} />
+        {(() => { const [a, b] = [P(X, zp2 + (z2 - zp2) * 0.25, 600), P(X, zp2 + (z2 - zp2) * 0.45, 200)]; return <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#FFFFFF" strokeWidth={6} opacity={0.6} />; })()}
+      </>}
+      {/* entrada de oficina: marquesina y puertas de vidrio */}
+      {tipo === "oficina" && <>
+        <Q p={enMuro(X, z1 + (z2 - z1) * 0.1, z1 + (z2 - z1) * 0.4, 0, 760)} fill="#8DB4CC" sw={3} />
+        {(() => { const zc = z1 + (z2 - z1) * 0.25; const [a, b] = [P(X, zc, 0), P(X, zc, 760)]; return <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={K} strokeWidth={3} />; })()}
+        <Q p={pts([P(X, z1 + (z2 - z1) * 0.08, 830), P(X, z1 + (z2 - z1) * 0.42, 830), P(X + (izq ? 240 : -240), z1 + (z2 - z1) * 0.42, 830), P(X + (izq ? 240 : -240), z1 + (z2 - z1) * 0.08, 830)])} fill="#4A5058" sw={3} />
+      </>}
       {ventanas}
+      {tipo === "casa" && pisos >= 2 && i % 2 === 1 && (() => { const zc = z1 + (z2 - z1) * 0.5, dz = (z2 - z1) * 0.28; return <Balcon X={X} z1={zc - dz} z2={zc + dz} h={1050} izq={izq} />; })()}
     </g>
   );
 };
@@ -297,11 +392,11 @@ const Comercial: React.FC<{ modo: Modo }> = ({ modo }) => {
             })}
             {(() => {
               const zs = Math.max(z1 + (z2 - z1) * 0.55, 1.3);
-              const [x, y] = P(-510, zs, 1140);
-              const ancho = 360 * f(zs);
+              const [x, y] = P(-580, zs, 1150);
+              const ancho = 230 * f(zs);
               const t = Math.min(130 * f(zs), ancho / (0.62 * nombre.length));
               return <>
-                <Q p={frontal(-690, -330, zs, 1050, 1330)} fill={col} sw={3} />
+                <Q p={frontal(-695, -465, zs, 1040, 1280)} fill={col} sw={3} />
                 <Texto x={x} y={y} t={nombre} s={t} c="#FFFFFF" />
               </>;
             })()}
@@ -328,31 +423,126 @@ const Parque: React.FC<{ modo: Modo; t?: number }> = ({ modo, t = 0 }) => (
   </g>
 );
 
+/** ventana de frente con arco, marco, travesaños y vidrio */
+const VentanaArco: React.FC<{ X1: number; X2: number; z: number; h1: number; h2: number; vidrio: string }> = ({ X1, X2, z, h1, h2, vidrio }) => {
+  const m = 26; // marco (unidades)
+  const trazo = (x1: number, x2: number, a: number, b: number) => {
+    const [p1, p2] = [P(x1, z, a), P(x2, z, a)];
+    const r = (p2[0] - p1[0]) / 2;
+    const [t1, t2] = [P(x1, z, b - (x2 - x1) / 2), P(x2, z, b - (x2 - x1) / 2)];
+    return `M${p1[0]} ${p1[1]} L${t1[0]} ${t1[1]} A${r} ${r} 0 0 1 ${t2[0]} ${t2[1]} L${p2[0]} ${p2[1]} Z`;
+  };
+  const [c1, c2] = [P((X1 + X2) / 2, z, h1), P((X1 + X2) / 2, z, h2)];
+  const hm = h1 + (h2 - h1) * 0.45;
+  const [l1, l2] = [P(X1, z, hm), P(X2, z, hm)];
+  return (
+    <g>
+      <path d={trazo(X1 - m, X2 + m, h1 - m, h2 + m)} fill="#F5F0E6" stroke={K} strokeWidth={3} />
+      <path d={trazo(X1, X2, h1, h2)} fill={vidrio} stroke={K} strokeWidth={2.5} />
+      <line x1={c1[0]} y1={c1[1]} x2={c2[0]} y2={c2[1]} stroke={K} strokeWidth={2.5} />
+      <line x1={l1[0]} y1={l1[1]} x2={l2[0]} y2={l2[1]} stroke={K} strokeWidth={2.5} />
+      <Q p={frontal(X1 - m * 2, X2 + m * 2, z, h1 - m * 2.6, h1 - m)} fill="#B9B09A" sw={2.5} />
+    </g>
+  );
+};
+
+/** Columna con base, capitel y canales */
+const Columna: React.FC<{ X: number; z: number; h: number }> = ({ X, z, h }) => (
+  <g>
+    <Q p={frontal(X - 70, X + 70, z, 0, h)} fill="#F5F0E6" sw={4} />
+    <Q p={frontal(X + 20, X + 70, z, 120, h - 110)} fill="#E3DACA" sw={0} />
+    {[-35, 0, 35].map((d) => { const [a, b] = [P(X + d, z, 160), P(X + d, z, h - 150)]; return <line key={d} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#CFC6B2" strokeWidth={2.5} />; })}
+    <Q p={frontal(X - 105, X + 105, z, 0, 120)} fill="#D9D2C5" sw={3} />
+    <Q p={frontal(X - 105, X + 105, z, h - 110, h)} fill="#D9D2C5" sw={3} />
+    <Q p={frontal(X - 120, X + 120, z, h - 45, h)} fill="#CFC8B8" sw={3} />
+  </g>
+);
+
 /** letrero: nombre de la institución. Vacío por defecto: solo se pone si el usuario lo confirma. */
 const Juzgado: React.FC<{ modo: Modo; letrero?: string }> = ({ modo, letrero }) => {
   const z = 3.4; // fachada frontal del juzgado
-  const ventanas = [0, 1, 2, 3].map((k) => <Q key={k} p={frontal(-1450 + k * 160, -1350 + k * 160, z, 1300, 1650)} fill={modo === "luces" ? (lit(k) ? LUZ : "none") : "#6C8BA6"} sw={modo === "luces" && !lit(k) ? 0 : 3} />);
+  const ZC = z - 0.14; // columnas y escalera al frente
+  const HC = 2300;
+  const huecos: [number, number][] = [[-310, -150], [-10, 150], [930, 1090], [1230, 1390]];
+  const alasIzq = [-1560, -1330, -1100, -870]; // ventanas de las alas
+  const alasDer = [1820, 2070, 2320, 2570];
+  const faroles = [-90, 1170];
   if (modo === "luces") return (
     <g>
-      {ventanas}
+      {alasIzq.flatMap((X, k) => [0, 1].map((r) => (lit(k + r * 2) ? <Q key={`i${k}${r}`} p={frontal(X, X + 120, z + 0.2, 300 + r * 880, 950 + r * 880)} fill={LUZ} sw={0} /> : null)))}
+      {alasDer.flatMap((X, k) => [0, 1].map((r) => (lit(k + r + 1) ? <Q key={`d${k}${r}`} p={frontal(X, X + 120, z + 0.2, 300 + r * 880, 950 + r * 880)} fill={LUZ} sw={0} /> : null)))}
+      {huecos.map(([a, b], k) => (lit(k + 2) ? <Q key={k} p={frontal(a, b, z, 520, 1860)} fill={LUZ} sw={0} op={0.9} /> : null))}
       <Q p={frontal(380, 700, z, 0, 1000)} fill={LUZ} sw={0} op={0.7} />
+      {faroles.map((X) => { const [x, y] = P(X, ZC, 1180); return <g key={X}><circle cx={x} cy={y} r={70 * f(ZC)} fill={LUZ} opacity={0.18} /><circle cx={x} cy={y} r={22 * f(ZC)} fill={LUZ} /></g>; })}
       {[1.8, 1.8].map((zz, i) => <Poste key={i} X={i ? 1500 : -500} z={zz} h={2200} modo={modo} />)}
     </g>
   );
   return (
     <g>
-      <Q p={frontal(-1700, -600, z + 0.2, 0, 2200)} fill="#B4BCC4" sw={4} />
-      <Q p={frontal(1700, 2800, z + 0.2, 0, 2400)} fill="#B4BCC4" sw={4} />
-      {ventanas}
+      {/* alas laterales con ventanas, pilastras y cornisa */}
+      {[[-1700, -600, 2200, alasIzq], [1700, 2800, 2400, alasDer]].map(([a, b, h, vs], n) => (
+        <g key={n}>
+          <Q p={frontal(a as number, b as number, z + 0.2, 0, h as number)} fill="#B4BCC4" sw={4} />
+          <Q p={frontal(a as number, b as number, z + 0.2, 0, 140)} fill="#9AA3AD" sw={3} />
+          <Q p={frontal(a as number, b as number, z + 0.2, (h as number) - 110, (h as number) + 40)} fill="#D9D2C5" sw={3} />
+          <Q p={frontal(a as number, b as number, z + 0.2, 1000, 1070)} fill="#D9D2C5" sw={3} />
+          {(vs as number[]).flatMap((X, k) => [0, 1].map((r) => (
+            <g key={`${k}${r}`}>
+              <Q p={frontal(X - 22, X + 142, z + 0.2, 275 + r * 880, 975 + r * 880)} fill="#F5F0E6" sw={3} />
+              <Q p={frontal(X, X + 120, z + 0.2, 300 + r * 880, 950 + r * 880)} fill="#6C8BA6" sw={2.5} />
+              {(() => { const [a1, a2] = [P(X + 60, z + 0.2, 300 + r * 880), P(X + 60, z + 0.2, 950 + r * 880)]; return <line x1={a1[0]} y1={a1[1]} x2={a2[0]} y2={a2[1]} stroke={K} strokeWidth={2.5} />; })()}
+              <Q p={frontal(X - 40, X + 160, z + 0.2, 235 + r * 880, 275 + r * 880)} fill="#B9B09A" sw={2.5} />
+            </g>
+          )))}
+        </g>
+      ))}
+      {/* cuerpo central */}
       <Q p={frontal(-500, 1580, z, 0, 2700)} fill="#E8D9C0" sw={SW} />
-      <polygon points={pts([P(-600, z, 2700), P(540, z, 3500), P(1680, z, 2700)])} fill="#E8D9C0" stroke={K} strokeWidth={SW} strokeLinejoin="round" />
-      {(() => { const [x, y] = P(540, z, 3050); return <circle cx={x} cy={y} r={150 * f(z)} fill="#E0B43A" stroke={K} strokeWidth={4} />; })()}
-      <Q p={frontal(-300, 1380, z, 2380, 2600)} fill="#1E2A44" sw={4} />
-      {letrero ? (() => { const [x, y] = P(540, z, 2440); return <Texto x={x} y={y} t={letrero} s={Math.min(150, 2000 / Math.max(8, letrero.length)) * f(z)} c="#E0B43A" />; })()
-        : (() => { const [a, b] = [P(-200, z, 2490), P(1280, z, 2490)]; return <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#E0B43A" strokeWidth={6} />; })()}
-      {[-380, -80, 220, 860, 1160, 1460].map((X) => <Q key={X} p={frontal(X - 70, X + 70, z, 0, 2300)} fill="#F5F0E6" sw={4} />)}
+      <Q p={frontal(-500, 1580, z, 0, 150)} fill="#D2C4A8" sw={3} />
+      {huecos.map(([a, b], k) => <VentanaArco key={k} X1={a} X2={b} z={z} h1={520} h2={1950} vidrio="#6C8BA6" />)}
+      {/* entablamento: arquitrabe, friso (franja sin texto) y cornisa con dentículos */}
+      <Q p={frontal(-560, 1640, z, 2300, 2400)} fill="#D9D2C5" sw={3} />
+      <Q p={frontal(-560, 1640, z, 2400, 2640)} fill="#1E2A44" sw={4} />
+      {letrero ? (() => { const [x, y] = P(540, z, 2470); return <Texto x={x} y={y} t={letrero} s={Math.min(150, 2000 / Math.max(8, letrero.length)) * f(z)} c="#E0B43A" />; })()
+        : (() => { const [a, b] = [P(-200, z, 2520), P(1280, z, 2520)]; return <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#E0B43A" strokeWidth={6} />; })()}
+      <Q p={frontal(-600, 1680, z, 2640, 2740)} fill="#D9D2C5" sw={3} />
+      {Array.from({ length: 28 }).map((_, k) => <Q key={k} p={frontal(-560 + k * 80, -520 + k * 80, z, 2590, 2640)} fill="#C9BFA9" sw={1.5} />)}
+      {/* frontón con tímpano y balanza */}
+      <polygon points={pts([P(-640, z, 2740), P(540, z, 3560), P(1720, z, 2740)])} fill="#E8D9C0" stroke={K} strokeWidth={SW} strokeLinejoin="round" />
+      <polygon points={pts([P(-420, z, 2800), P(540, z, 3440), P(1500, z, 2800)])} fill="#D9CBAF" stroke={K} strokeWidth={3} strokeLinejoin="round" />
+      {(() => {
+        const [cx, cy] = P(540, z, 3050), k = f(z);
+        return (
+          <g>
+            <circle cx={cx} cy={cy} r={190 * k} fill="#E0B43A" stroke={K} strokeWidth={4} />
+            <circle cx={cx} cy={cy} r={150 * k} fill="none" stroke={K} strokeWidth={2.5} />
+            {/* balanza: poste, travesaño y dos platos */}
+            <line x1={cx} y1={cy - 110 * k} x2={cx} y2={cy + 110 * k} stroke={K} strokeWidth={Math.max(3, 9 * k)} strokeLinecap="round" />
+            <line x1={cx - 110 * k} y1={cy - 70 * k} x2={cx + 110 * k} y2={cy - 70 * k} stroke={K} strokeWidth={Math.max(3, 9 * k)} strokeLinecap="round" />
+            {[-1, 1].map((s) => (
+              <g key={s}>
+                <line x1={cx + s * 110 * k} y1={cy - 70 * k} x2={cx + s * 110 * k} y2={cy - 5 * k} stroke={K} strokeWidth={Math.max(2, 5 * k)} />
+                <path d={`M${cx + s * 110 * k - 52 * k} ${cy - 5 * k} Q${cx + s * 110 * k} ${cy + 50 * k} ${cx + s * 110 * k + 52 * k} ${cy - 5 * k} Z`} fill="#F5F0E6" stroke={K} strokeWidth={3} />
+              </g>
+            ))}
+            <ellipse cx={cx} cy={cy + 112 * k} rx={50 * k} ry={14 * k} fill="#7A5A1E" stroke={K} strokeWidth={3} />
+          </g>
+        );
+      })()}
+      {/* puerta doble con dintel, paneles y manijas */}
+      <Q p={frontal(330, 750, z, 0, 1120)} fill="#F5F0E6" sw={4} />
       <Q p={frontal(380, 700, z, 0, 1000)} fill="#5A3A20" sw={4} />
-      {[0, 1, 2, 3].map((i) => <Q key={i} p={pts([P(-600 - i * 60, z - i * 0.12, 0), P(1680 + i * 60, z - i * 0.12, 0), P(1680 + i * 60, z - (i + 1) * 0.12, 0), P(-600 - i * 60, z - (i + 1) * 0.12, 0)])} fill={i % 2 ? "#D9D2C5" : "#C9C3B8"} sw={3} />)}
+      {(() => { const [a, b] = [P(540, z, 0), P(540, z, 1000)]; return <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={K} strokeWidth={4} />; })()}
+      {[[395, 530], [550, 685]].map(([a, b], k) => <g key={k}><Q p={frontal(a, b, z, 90, 520)} fill="#6B4A2C" sw={2.5} /><Q p={frontal(a, b, z, 570, 930)} fill="#6B4A2C" sw={2.5} /></g>)}
+      {[505, 575].map((X) => { const [x, y] = P(X, z, 480); return <circle key={X} cx={x} cy={y} r={Math.max(2, 20 * f(z))} fill="#E0B43A" stroke={K} strokeWidth={2} />; })}
+      <Q p={frontal(330, 750, z, 1000, 1120)} fill="#B9B09A" sw={3} />
+      {/* columnas al frente */}
+      {[-380, -80, 220, 860, 1160, 1460].map((X) => <Columna key={X} X={X} z={ZC} h={HC} />)}
+      {/* faroles junto a la puerta */}
+      {faroles.map((X) => { const [a, b] = [P(X, ZC, 1000), P(X, ZC, 1230)]; const w = 44 * f(ZC); return <g key={X}><line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#2B2B2B" strokeWidth={Math.max(2, 10 * f(ZC))} /><rect x={b[0] - w / 2} y={b[1] - w * 1.4} width={w} height={w * 1.4} fill="#F2E3B3" stroke={K} strokeWidth={2.5} /></g>; })}
+      {/* escalinata: 6 escalones con barandales laterales */}
+      {Array.from({ length: 6 }).map((_, i) => <Q key={i} p={pts([P(-640 - i * 50, z - i * 0.09, 0), P(1720 + i * 50, z - i * 0.09, 0), P(1720 + i * 50, z - (i + 1) * 0.09, 0), P(-640 - i * 50, z - (i + 1) * 0.09, 0)])} fill={i % 2 ? "#D9D2C5" : "#C9C3B8"} sw={3} />)}
+      {[-1, 1].map((s) => <Q key={s} p={frontal(s < 0 ? -700 : 1600, s < 0 ? -640 : 1760, z - 0.3, 0, 260)} fill="#D9D2C5" sw={3} />)}
       {[1.8, 1.8].map((zz, i) => <Poste key={i} X={i ? 1500 : -500} z={zz} h={2200} modo={modo} />)}
     </g>
   );
