@@ -150,9 +150,9 @@ export const caminata = (frame: number, x1: number, x2: number, f1: number, dur:
   const fase = (Math.abs(x - x1) / paso) * Math.PI;
   const caminando = frame >= f1 && frame < f1 + dur;
   // anticipación (se echa atrás 5 cuadros), inclinación hacia adelante mientras avanza, rebote al llegar
-  const ant = frame >= f1 - 5 && frame < f1 ? -Math.sin(((frame - (f1 - 5)) / 5) * Math.PI) * 2.2 * dir : 0;
-  const llegada = frame >= f1 + dur ? Math.exp(-(frame - f1 - dur) / 5) * Math.sin((frame - f1 - dur) / 2.2) * -2.4 * dir : 0;
-  const inclina = ant + (caminando ? dir * vel * 6 : 0) + llegada;
+  const ant = frame >= f1 - 5 && frame < f1 ? -Math.sin(((frame - (f1 - 5)) / 5) * Math.PI) * 0.8 * dir : 0;
+  const llegada = frame >= f1 + dur ? Math.exp(-(frame - f1 - dur) / 5) * Math.sin((frame - f1 - dur) / 2.2) * -0.8 * dir : 0;
+  const inclina = ant + (caminando ? dir * vel * 0.8 : 0) + llegada;
   return { x, fase, vel: caminando ? vel : 0, dir, inclina, caminando, llego: frame >= f1 + dur };
 };
 

@@ -93,7 +93,7 @@ export const Personaje: React.FC<PersonajeProps> = ({
 
   // cuerpo superior: rebote al caminar, balanceo y inclinación (pivote en la cadera)
   const bob = marcha ? -Math.abs(Math.sin(marcha.fase)) * 8.5 * mv : 0;
-  const rotCuerpo = marcha ? (marcha.inclina ?? 0) + Math.sin(marcha.fase) * 3.6 * mv * marcha.dir : 0;
+  const rotCuerpo = marcha ? (marcha.inclina ?? 0) + Math.sin(marcha.fase) * 2.2 * mv * marcha.dir : 0;
   // aplastar/estirar: se comprime al apoyar el pie (cos² de la fase) y se estira en el paso
   const resp = 1 + aliento * 0.008 + (marcha ? (Math.abs(Math.sin(marcha.fase)) - 0.5) * 0.035 * mv : 0);
   const cuerpo = `translate(${peso * 5} ${bob}) rotate(${rotCuerpo + peso * 1.6} 0 170) translate(0 170) scale(1 ${resp}) translate(0 -170)`;
