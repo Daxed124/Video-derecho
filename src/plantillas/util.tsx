@@ -71,3 +71,15 @@ export const DatoPro: React.FC<{ frame: number; y?: number }> = ({ frame, y = 43
 export const Aviso: React.FC = () => (
   <text x={540} y={1700} textAnchor="middle" fontFamily="Arial" fontSize={30} fill="#FFFFFF" stroke="#111" strokeWidth={5} paintOrder="stroke" opacity={0.85}>Contenido educativo, no es asesoría legal.</text>
 );
+
+/** Apertura de boca (0..1) por cuadro a partir de la envolvente del audio (voces-kit/envolvente.py). */
+export const bocaDe = (envolvente: number[] | undefined, frame: number) =>
+  envolvente ? (envolvente[Math.max(0, Math.floor(frame))] ?? 0) : undefined;
+/** Si aún no hay audio: boca inventada que "parece" hablar (sílabas ~7/seg, con pausas). */
+export const bocaSintetica = (frame: number, activo = true) => {
+  if (!activo) return undefined;
+  const s = Math.sin(frame * 0.95) * 0.5 + Math.sin(frame * 0.37 + 1) * 0.5;
+  const frase = Math.sin(frame * 0.11) > -0.55 ? 1 : 0;
+  const v = frase ? Math.max(0, s * 0.5 + 0.5) : 0;
+  return [0, 0.33, 0.66, 1][Math.min(3, Math.floor(v * 4))];
+};

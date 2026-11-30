@@ -24,6 +24,8 @@ export interface PersonajeProps {
   parpadeo?: number;
   /** desplazamiento vertical de la cabeza (rebote al hablar), en px */
   rebote?: number;
+  /** apertura de la boca 0..1 (ver envolvente de audio). Si no se pasa, la boca es la de la expresión */
+  boca?: number;
   /** quitar objeto en mano */
   sinObjeto?: boolean;
 }
@@ -56,7 +58,7 @@ const Mano: React.FC<{ p: Punto; tipo?: TipoMano; piel: string; dedo?: Punto }> 
 };
 
 export const Personaje: React.FC<PersonajeProps> = ({
-  quien, pose, cara, x = 0, y = 0, escala = 1, espejo = false, parpadeo = 0, rebote = 0, sinObjeto = false,
+  quien, pose, cara, x = 0, y = 0, escala = 1, espejo = false, parpadeo = 0, rebote = 0, boca, sinObjeto = false,
 }) => {
   const f = typeof quien === "string" ? ELENCO[quien] : quien;
   if (!f) throw new Error(`Personaje no existe: ${quien}`);
@@ -106,7 +108,7 @@ export const Personaje: React.FC<PersonajeProps> = ({
         )}
         {f.accesorios.includes("gorra") ? <Gorra color={f.ropa.color} /> : <PeloFrente estilo={f.pelo.estilo} color={f.pelo.color} />}
         {f.lentes !== "ninguno" && <LentesSVG tipo={f.lentes} />}
-        <Cara cara={c} piel={f.piel} parpadeo={parpadeo} />
+        <Cara cara={c} piel={f.piel} parpadeo={parpadeo} boca={boca} />
       </g>
       {/* objeto y manos */}
       {objeto && <ObjetoEnMano tipo={objeto} mano={P.manoDer === "dedo" || P.manoDer === "palma" ? P.izq[1] : P.der[1]} />}
