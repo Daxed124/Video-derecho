@@ -173,7 +173,7 @@ const Edificio: React.FC<{ X: number; z1: number; z2: number; h: number; color: 
               const xc = xa + ((xb - xa) * (kk + 0.5)) / ventF;
               return <Q key={`f${pp}${kk}`} p={frontal(xc - 140, xc + 140, z1, pp * 1050 + 380, pp * 1050 + 760)} fill={modo === "base" ? "#4F6A82" : LUZ} sw={2.5} />;
             }))}
-            <Q p={frontal(xa - 40, xb + 40, z1, h - 60, h + 40)} fill="#C4BCAD" sw={3} />
+            <Q p={frontal(izq ? xa - 40 : xa - 90, izq ? xb + 90 : xb + 40, z1, h - 60, h + 40)} fill="#C4BCAD" sw={3} />
           </g>
         );
       })()}
@@ -186,7 +186,6 @@ const Edificio: React.FC<{ X: number; z1: number; z2: number; h: number; color: 
       <Q p={pts([P(X, z1, h - 60), P(X, z2, h - 60), P(X + (izq ? 90 : -90), z2, h - 60), P(X + (izq ? 90 : -90), z1, h - 60)])} fill="#9E968A" sw={2.5} />
       <Q p={enMuro(X + (izq ? 90 : -90), z1, z2, h - 60, h + 40)} fill="#D9D2C5" sw={3} />
       <Q p={enMuro(X, z1, z2, h - 140, h - 60)} fill={tono(color, 0.12)} sw={2} />
-      {tipo === "oficina" && <Q p={enMuro(X, z1, z2, h + 40, h + 190)} fill={tono(color, 0.1)} sw={3} />}
       {/* puerta con marco, dintel, paneles y perilla */}
       {tipo !== "oficina" && <>
         <Q p={enMuro(X, zp1 - dp, zp2 + dp, 0, 840)} fill="#F5F0E6" sw={3} />
