@@ -29,6 +29,12 @@ export interface PersonajeProps {
   boca?: number | BocaForma;
   /** quitar objeto en mano */
   sinObjeto?: boolean;
+  /** movimiento orgánico de la cabeza (pivote en el cuello): rot en grados, dx/dy en px. Ver `cabezaViva` */
+  cabeza?: { rot?: number; dx?: number; dy?: number };
+  /** caminata: fase (rad; un paso = π), vel 0..1 (amplitud), dir ±1, inclina en grados (hacia donde camina), bob px. Ver `caminata` */
+  marcha?: { fase: number; vel: number; dir: number; inclina?: number };
+  /** respiración -1..1 (el torso sube y baja un poco) */
+  aliento?: number;
 }
 
 const Brazo: React.FC<{ hombro: Punto; codo: Punto; mano: Punto; color: string; grueso?: boolean }> = ({ hombro, codo, mano, color, grueso }) => {
@@ -59,47 +65,68 @@ const Mano: React.FC<{ p: Punto; tipo?: TipoMano; piel: string; dedo?: Punto }> 
 };
 
 export const Personaje: React.FC<PersonajeProps> = ({
-  quien, pose, cara, x = 0, y = 0, escala = 1, espejo = false, parpadeo = 0, rebote = 0, boca, sinObjeto = false,
+  quien, pose, cara, x = 0, y = 0, escala = 1, espejo = false, parpadeo = 0, rebote = 0, boca, sinObjeto = false, cabeza, marcha, aliento = 0,
 }) => {
   const f = typeof quien === "string" ? ELENCO[quien] : quien;
   if (!f) throw new Error(`Personaje no existe: ${quien}`);
-  const P: Pose = typeof pose === "object" ? pose : POSES[pose ?? f.poseBase];
+  const P0: Pose = typeof pose === "object" ? pose : POSES[pose ?? f.poseBase];
+  // balanceo de brazos al caminar (opuesto a las piernas)
+  const mv = marcha ? marcha.vel : 0;
+  const bal = marcha ? Math.sin(marcha.fase) * 9 * mv * marcha.dir : 0;
+  const sw = (pt: Punto, k: number): Punto => [pt[0] + bal * k, pt[1] - Math.abs(bal) * 0.15];
+  const P: Pose = marcha && mv > 0.02
+    ? { ...P0, izq: [sw(P0.izq[0], 0.5), sw(P0.izq[1], 1)], der: [sw(P0.der[0], -0.5), sw(P0.der[1], -1)] }
+    : P0;
   const c = cara ?? f.caraBase;
   const manga = colorManga(f.ropa.tipo, f.ropa.color);
   const larga = esLarga(f.ropa.tipo);
   const objeto = sinObjeto ? undefined : f.accesorios.find((a) => EN_MANO.includes(a));
   const piernaIni = larga ? 220 : 150;
 
+  // cuerpo superior: rebote al caminar, balanceo y inclinación (pivote en la cadera)
+  const bob = marcha ? -Math.abs(Math.sin(marcha.fase)) * 5.5 * mv : 0;
+  const rotCuerpo = marcha ? (marcha.inclina ?? 0) + Math.sin(marcha.fase) * 2.2 * mv * marcha.dir : 0;
+  const resp = 1 + aliento * 0.008;
+  const cuerpo = `translate(0 ${bob}) rotate(${rotCuerpo} 0 170) translate(0 170) scale(1 ${resp}) translate(0 -170)`;
+  const cab = cabeza ?? {};
+  const cabezaT = `translate(${cab.dx ?? 0} ${rebote + (cab.dy ?? 0)}) rotate(${cab.rot ?? 0} 0 40)`;
+
   return (
     <g transform={`translate(${x} ${y}) scale(${espejo ? -escala : escala} ${escala})`}>
       {/* sombra */}
-      <ellipse cx={0} cy={258} rx={56} ry={9} fill="#0000001A" />
+      <ellipse cx={0} cy={258} rx={56 - (marcha ? Math.abs(Math.sin(marcha.fase)) * 4 * mv : 0)} ry={9} fill="#0000001A" />
       {/* pelo trasero */}
-      <g transform={`translate(0 ${rebote})`}>
+      <g transform={`${cuerpo} ${cabezaT}`}>
         <PeloAtras estilo={f.pelo.estilo} color={f.pelo.color} />
       </g>
       {/* piernas */}
-      <g fill="none" strokeLinecap="round">
-        {[-1, 1].map((s) => {
-          const pts = `${10 * s},${piernaIni} ${12 * s},${Math.max(200, piernaIni)} ${14 * s},248`;
-          return (
-            <g key={s}>
+      {[-1, 1].map((sg) => {
+        const ph = marcha ? marcha.fase + (sg > 0 ? Math.PI : 0) : 0;
+        const lift = marcha ? Math.max(0, Math.sin(ph)) * 15 * mv : 0;
+        const fwd = marcha ? Math.cos(ph) * 13 * mv * marcha.dir : 0;
+        const rodilla: Punto = [12 * sg + fwd * 0.45, Math.max(200, piernaIni) - lift * 0.55];
+        const pie: Punto = [14 * sg + fwd, 248 - lift];
+        const pts = `${10 * sg},${piernaIni} ${rodilla.join(",")} ${pie.join(",")}`;
+        return (
+          <g key={sg}>
+            <g fill="none" strokeLinecap="round" strokeLinejoin="round">
               <polyline points={pts} stroke={K} strokeWidth={17} />
               <polyline points={pts} stroke={f.ropa.pantalon} strokeWidth={11} />
             </g>
-          );
-        })}
-      </g>
-      <ellipse cx={-19} cy={252} rx={14} ry={7} fill={K} />
-      <ellipse cx={19} cy={252} rx={14} ry={7} fill={K} />
+            <ellipse cx={19 * sg + fwd} cy={252 - lift} rx={14} ry={7} fill={K} transform={`rotate(${-(marcha?.dir ?? 0) * lift * 1.2} ${19 * sg + fwd} ${252 - lift})`} />
+          </g>
+        );
+      })}
+      <g transform={cuerpo}>
       {/* torso */}
       <Ropa tipo={f.ropa.tipo} color={f.ropa.color} detalle={f.ropa.detalle} />
       {f.accesorios.includes("mochila") && <Mochila />}
       {/* brazos */}
       <Brazo hombro={HOMBRO_IZQ} codo={P.izq[0]} mano={P.izq[1]} color={manga} grueso={larga} />
       <Brazo hombro={HOMBRO_DER} codo={P.der[0]} mano={P.der[1]} color={manga} grueso={larga} />
+      </g>
       {/* cabeza */}
-      <g transform={`translate(0 ${rebote})`}>
+      <g transform={`${cuerpo} ${cabezaT}`}>
         <circle cx={0} cy={0} r={38} fill={f.piel} stroke={K} strokeWidth={4} />
         {f.accesorios.includes("barba") && (
           <>
@@ -111,10 +138,12 @@ export const Personaje: React.FC<PersonajeProps> = ({
         {f.lentes !== "ninguno" && <LentesSVG tipo={f.lentes} />}
         <Cara cara={c} piel={f.piel} parpadeo={parpadeo} boca={boca} />
       </g>
+      <g transform={cuerpo}>
       {/* objeto y manos */}
       {objeto && <ObjetoEnMano tipo={objeto} mano={P.manoDer === "dedo" || P.manoDer === "palma" ? P.izq[1] : P.der[1]} />}
       <Mano p={P.izq[1]} tipo={P.manoIzq} piel={f.piel} />
       <Mano p={P.der[1]} tipo={P.manoDer} piel={f.piel} dedo={P.dedoDer} />
+      </g>
     </g>
   );
 };

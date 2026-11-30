@@ -1,8 +1,8 @@
 import React from "react";
-import { Personaje, POSES, mezclarPose, NombreCara, NombrePose } from "../personajes";
+import { Personaje, POSES, mezclarPose, NombreCara, NombrePose, bocaEnCuadro } from "../personajes";
 import { Escenario, enCalle, enMundo, CarroLado, CarroAtras, Lugar, Clima } from "../escenarios";
 import { Impacto, LineasImpacto, LineasVelocidad, Grietas, Fragmentos, Humo, Destello, Lanzado, Piedra, Signo, sacudida } from "../efectos";
-import { lerp, easeOut, hablar, parpadeo, caminar, resorte, clamp, TextoPrincipal, TarjetaCita, DatoPro, TipoTexto } from "./util";
+import { lerp, easeOut, easeInOut, cabezaViva, caminata, respirar, parpadeo, caminar, resorte, clamp, TextoPrincipal, TarjetaCita, DatoPro, TipoTexto } from "./util";
 
 /**
  * PLANTILLAS: escenas completas listas para usar.
@@ -116,7 +116,7 @@ export const PlantillaExterior: React.FC<Base & { lugar?: Lugar; clima?: Clima; 
   frame: i, lugar = "colonia", clima = "dia", letrero, personajes, ...b }) => (
   <g>
     <Escenario tipo="exterior" lugar={lugar} clima={clima} t={i} letrero={letrero} />
-    {personajes.map((p, k) => <Personaje key={k} quien={p.quien} {...enCalle(p.x, p.yPie)} pose={p.pose} cara={p.cara} espejo={p.espejo} rebote={hablar(i, !!p.habla)} parpadeo={parpadeo(i, k)} />)}
+    {personajes.map((p, k) => <Personaje key={k} quien={p.quien} {...enCalle(p.x, p.yPie)} pose={p.pose} cara={p.cara} espejo={p.espejo} cabeza={cabezaViva(i, { activo: !!p.habla, semilla: k })} parpadeo={parpadeo(i, k)} />)}
     <Escenario tipo="exterior" lugar={lugar} clima={clima} capa="frente" t={i} />
     <Txt frame={i} {...b} />
   </g>
@@ -125,20 +125,22 @@ export const PlantillaExterior: React.FC<Base & { lugar?: Lugar; clima?: Clima; 
 /* ---------- EXPLICAR ---------- */
 
 /** Clase en el aula (auditorio): Lex en la tarima, estudiante pregunta. */
-export const PlantillaClase: React.FC<Base & { habla?: "lex" | "estudiante"; pantalla?: string; tiza?: number; lexCamina?: boolean; poseLex?: NombrePose; caraLex?: NombreCara; caraEst?: NombreCara; manoArriba?: boolean }> = ({
-  frame: i, habla = "lex", pantalla, tiza, lexCamina = false, poseLex = "explicando", caraLex = "feliz", caraEst = "cuestionador", manoArriba, ...b }) => {
-  const c = lexCamina ? caminar(i, -150, 150, 0, 18) : { x: 150, salto: 0 };
-  const lexPose = mezclarPose(POSES.parado, POSES[poseLex], (i - (lexCamina ? 16 : 2)) / 6);
+export const PlantillaClase: React.FC<Base & { habla?: "lex" | "estudiante"; pantalla?: string; tiza?: number; lexCamina?: boolean; poseLex?: NombrePose; caraLex?: NombreCara; caraEst?: NombreCara; manoArriba?: boolean; pistaLex?: number[][]; pistaEst?: number[][] }> = ({
+  frame: i, pistaLex, pistaEst, habla = "lex", pantalla, tiza, lexCamina = false, poseLex = "explicando", caraLex = "feliz", caraEst = "cuestionador", manoArriba, ...b }) => {
+  const DUR = 40; // cuadros que tarda en llegar a la tarima
+  const c = lexCamina ? caminata(i, -150, 150, 6, DUR) : null;
+  const lexPose = mezclarPose(POSES.parado, POSES[poseLex], easeInOut((i - (lexCamina ? 6 + DUR - 6 : 2)) / 10));
   const subir = manoArriba ?? habla === "estudiante";
   const estPose = subir ? mezclarPose(POSES.parado, POSES.juramento, (i - 2) / 5) : POSES.pensando;
   return (
     <g>
       <Escenario tipo="aula" t={i} pantalla={pantalla} tiza={tiza ?? clamp(i / 90)} />
-      <g transform={`translate(0 ${-c.salto})`}>
-        <Personaje quien="lex" {...enMundo(c.x, 1.72, 250)} pose={lexPose} cara={caraLex} sinObjeto rebote={hablar(i, habla === "lex")} parpadeo={parpadeo(i, 1)} />
-      </g>
+      <Personaje quien="lex" {...enMundo(c ? c.x : 150, 1.72, 250)} pose={lexPose} cara={caraLex} sinObjeto
+        boca={habla === "lex" && pistaLex && (!c || c.llego) ? bocaEnCuadro(pistaLex, i) : undefined}
+        cabeza={cabezaViva(i - (c?.caminando ? 3 : 0), { activo: habla === "lex" && (!c || c.llego), semilla: 1, pista: pistaLex })} marcha={c && (c.caminando || Math.abs(c.inclina) > 0.05) ? c : undefined}
+        aliento={respirar(i, 1)} parpadeo={parpadeo(i, 1)} />
       <Escenario tipo="aula" capa="medio" t={i} />
-      <Personaje quien="estudiante" {...enMundo(-420, 1.3, 140)} pose={estPose} cara={habla === "estudiante" ? caraEst : "pensativo"} sinObjeto rebote={hablar(i, habla === "estudiante")} parpadeo={parpadeo(i, 2)} />
+      <Personaje quien="estudiante" {...enMundo(-420, 1.3, 140)} pose={estPose} cara={habla === "estudiante" ? caraEst : "pensativo"} sinObjeto boca={habla === "estudiante" && pistaEst ? bocaEnCuadro(pistaEst, i) : undefined} cabeza={cabezaViva(i, { activo: habla === "estudiante", semilla: 2, pista: pistaEst })} parpadeo={parpadeo(i, 2)} />
       <Escenario tipo="aula" capa="frente" t={i} />
       <Txt frame={i} {...b} />
     </g>
@@ -155,7 +157,7 @@ export const PlantillaExplicacion: React.FC<Base & { escenario?: "despacho" | "n
       <g>
         <Escenario tipo="neutro" />
         <g transform={`translate(${(1 - entrada) * -300} 0)`}>
-          <Personaje quien="lex" x={260} y={1380 - 252 * 1.7} escala={1.7} pose={lexPose} cara={cara} sinObjeto rebote={hablar(i)} parpadeo={parpadeo(i)} />
+          <Personaje quien="lex" x={260} y={1380 - 252 * 1.7} escala={1.7} pose={lexPose} cara={cara} sinObjeto cabeza={cabezaViva(i, { semilla: 0 })} parpadeo={parpadeo(i)} />
         </g>
         {datoPro && <DatoPro frame={i - 4} />}
         {cita && <TarjetaCita frame={i - 6} texto={cita.texto} referencia={cita.referencia} y={datoPro ? 640 : 560} />}
@@ -166,7 +168,7 @@ export const PlantillaExplicacion: React.FC<Base & { escenario?: "despacho" | "n
   return (
     <g>
       <Escenario tipo="despacho" t={i} />
-      <Personaje quien="lex" {...enMundo(0, 1.85)} pose={lexPose} cara={cara} sinObjeto rebote={hablar(i)} parpadeo={parpadeo(i)} />
+      <Personaje quien="lex" {...enMundo(0, 1.85)} pose={lexPose} cara={cara} sinObjeto cabeza={cabezaViva(i, { semilla: 0 })} parpadeo={parpadeo(i)} />
       <Escenario tipo="despacho" capa="medio" t={i} />
       <Escenario tipo="despacho" capa="frente" t={i} />
       {acompanante && <Personaje quien={acompanante.quien} {...enMundo(-650, 1.3)} espejo cara={acompanante.cara ?? "pensativo"} parpadeo={parpadeo(i, 5)} />}
@@ -188,7 +190,7 @@ export const PlantillaRequisitos: React.FC<Base & { requisitos: string[]; activo
   return (
     <g transform={`translate(${sx} ${sy})`}>
       <Escenario tipo="neutro" />
-      <Personaje quien="lex" x={250} y={1380 - 252 * 1.5} escala={1.5} pose={mezclarPose(POSES.parado, POSES[pose], i / 6)} cara={cara} sinObjeto rebote={hablar(i)} parpadeo={parpadeo(i)} />
+      <Personaje quien="lex" x={250} y={1380 - 252 * 1.5} escala={1.5} pose={mezclarPose(POSES.parado, POSES[pose], i / 6)} cara={cara} sinObjeto cabeza={cabezaViva(i, { semilla: 0 })} parpadeo={parpadeo(i)} />
       {requisitos.map((r, k) => {
         const y = y0 + k * (alto + gap);
         const hueco = <rect key={`h${k}`} x={x} y={y} width={w} height={alto} rx={16} fill="none" stroke="#B9B09A" strokeWidth={5} strokeDasharray="16 12" />;
@@ -230,7 +232,7 @@ export const PlantillaComparacion: React.FC<Base & { a: string; b: string; color
   return (
     <g>
       <Escenario tipo="neutro" />
-      <Personaje quien="lex" x={540} y={1640 - 252 * 1.05} escala={1.05} pose={mezclarPose(POSES.parado, POSES.explicando, i / 6)} cara={cara} sinObjeto rebote={hablar(i)} parpadeo={parpadeo(i)} />
+      <Personaje quien="lex" x={540} y={1640 - 252 * 1.05} escala={1.05} pose={mezclarPose(POSES.parado, POSES.explicando, i / 6)} cara={cara} sinObjeto cabeza={cabezaViva(i, { semilla: 0 })} parpadeo={parpadeo(i)} />
       {celda(xA, yH, a, colorA, resorte(i / 10))}
       {celda(xB, yH, bTit, colorB, resorte((i - 3) / 10))}
       <text x={540} y={yH + 75} textAnchor="middle" fontFamily="'Lilita One', Arial Black, Arial" fontSize={56} fill="#111" opacity={clamp(i / 8)}>vs</text>
@@ -263,11 +265,11 @@ export const PlantillaAudiencia: React.FC<Base & { habla?: "juez" | "mp" | "defe
   return (
     <g transform={`translate(${sx} ${sy})`}>
       <Escenario tipo="sala" t={i} />
-      <Personaje quien="juez" {...enMundo(0, 2.35, 350)} pose={juezPose} cara={caras.juez ?? "enfocado"} rebote={hablar(i, habla === "juez")} parpadeo={parpadeo(i, 1)} />
+      <Personaje quien="juez" {...enMundo(0, 2.35, 350)} pose={juezPose} cara={caras.juez ?? "enfocado"} cabeza={cabezaViva(i, { activo: habla === "juez", semilla: 1 })} parpadeo={parpadeo(i, 1)} />
       <Escenario tipo="sala" capa="medio" t={i} />
-      {testigo && <Personaje quien={testigo} {...enMundo(0, 1.75)} pose={habla === "testigo" ? "juramento" : "parado"} cara={caras.testigo ?? "neutral"} rebote={hablar(i, habla === "testigo")} parpadeo={parpadeo(i, 2)} />}
-      <Personaje quien={mp} {...enMundo(-600, 1.75)} pose={habla === "mp" ? "senalando" : "sosteniendo"} cara={caras.mp ?? "enfocado"} rebote={hablar(i, habla === "mp")} parpadeo={parpadeo(i, 3)} />
-      <Personaje quien={defensa} {...enMundo(600, 1.75)} espejo sinObjeto pose={habla === "defensa" ? "defendiendo" : "parado"} cara={caras.defensa ?? "enfocado"} rebote={hablar(i, habla === "defensa")} parpadeo={parpadeo(i, 4)} />
+      {testigo && <Personaje quien={testigo} {...enMundo(0, 1.75)} pose={habla === "testigo" ? "juramento" : "parado"} cara={caras.testigo ?? "neutral"} cabeza={cabezaViva(i, { activo: habla === "testigo", semilla: 2 })} parpadeo={parpadeo(i, 2)} />}
+      <Personaje quien={mp} {...enMundo(-600, 1.75)} pose={habla === "mp" ? "senalando" : "sosteniendo"} cara={caras.mp ?? "enfocado"} cabeza={cabezaViva(i, { activo: habla === "mp", semilla: 3 })} parpadeo={parpadeo(i, 3)} />
+      <Personaje quien={defensa} {...enMundo(600, 1.75)} espejo sinObjeto pose={habla === "defensa" ? "defendiendo" : "parado"} cara={caras.defensa ?? "enfocado"} cabeza={cabezaViva(i, { activo: habla === "defensa", semilla: 4 })} parpadeo={parpadeo(i, 4)} />
       <Escenario tipo="sala" capa="frente" t={i} />
       <LineasImpacto x={560} y={1020} t={golpe} r={60} />
       <Txt frame={i} {...b} />
@@ -281,9 +283,9 @@ export const PlantillaFiscalia: React.FC<Base & { habla?: "mp" | "visitante"; vi
   <g>
     <Escenario tipo="fiscalia" t={i} />
     {policia && <Personaje quien="policia" {...enMundo(-300, 2.5)} parpadeo={parpadeo(i, 6)} />}
-    <Personaje quien="mp" {...enMundo(420, 1.95)} pose={habla === "mp" ? "explicando" : "sosteniendo"} cara="enfocado" rebote={hablar(i, habla === "mp")} parpadeo={parpadeo(i, 1)} />
+    <Personaje quien="mp" {...enMundo(420, 1.95)} pose={habla === "mp" ? "explicando" : "sosteniendo"} cara="enfocado" cabeza={cabezaViva(i, { activo: habla === "mp", semilla: 1 })} parpadeo={parpadeo(i, 1)} />
     <Escenario tipo="fiscalia" capa="medio" t={i} />
-    <Personaje quien={visitante} {...enMundo(-480, 1.55)} pose={habla === "visitante" ? "explicando" : "manosJuntas"} cara={caraVisitante} rebote={hablar(i, habla === "visitante")} parpadeo={parpadeo(i, 2)} />
+    <Personaje quien={visitante} {...enMundo(-480, 1.55)} pose={habla === "visitante" ? "explicando" : "manosJuntas"} cara={caraVisitante} cabeza={cabezaViva(i, { activo: habla === "visitante", semilla: 2 })} parpadeo={parpadeo(i, 2)} />
     <Escenario tipo="fiscalia" capa="frente" t={i} />
     <Txt frame={i} {...b} />
   </g>

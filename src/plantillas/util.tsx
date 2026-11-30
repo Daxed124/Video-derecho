@@ -83,3 +83,64 @@ export const bocaSintetica = (frame: number, activo = true) => {
   const v = frase ? Math.max(0, s * 0.5 + 0.5) : 0;
   return [0, 0.33, 0.66, 1][Math.min(3, Math.floor(v * 4))];
 };
+
+/* ---------- movimiento orgánico ---------- */
+const amplitudSint = (f: number) => {
+  // amplitud inventada (sílabas ~4/seg con frases y pausas) cuando aún no hay audio
+  const frase = Math.sin(f * 0.11) > -0.5 ? 1 : 0;
+  return frase * clamp(0.55 + 0.45 * Math.sin(f * 0.8) * Math.sin(f * 0.31 + 1));
+};
+
+/**
+ * Cabeza viva (pasar a <Personaje cabeza>): deriva lenta (nunca queda rígida) + al hablar asiente con los acentos de la voz,
+ * se ladea un poco y se mueve con "seguimiento" (sube y baja suave, no rebote mecánico).
+ * `pista` = [[forma, amp]] por cuadro de voces-kit/visemas.py (si no hay, usa una amplitud inventada).
+ */
+export const cabezaViva = (frame: number, o: { activo?: boolean; pista?: number[][]; semilla?: number; intensidad?: number } = {}) => {
+  const { activo = true, pista, semilla = 0, intensidad = 1 } = o;
+  const s = semilla * 2.7;
+  // deriva en reposo: suma de senos lentos de periodos distintos
+  let rot = 1.4 * Math.sin(frame / 43 + s) + 0.8 * Math.sin(frame / 19 + 2 * s);
+  let dx = 1.3 * Math.sin(frame / 57 + s);
+  let dy = 0.9 * Math.sin(frame / 31 + s);
+  if (activo) {
+    const amp = (k: number) => (pista ? (pista[Math.max(0, Math.min(pista.length - 1, k))]?.[1] ?? 0) : amplitudSint(k));
+    // dos promedios móviles: rápido (acento de sílaba) y lento (energía de la frase)
+    let rapido = 0, lento = 0, wr = 0, wl = 0;
+    for (let j = 0; j < 14; j++) {
+      const a = amp(Math.floor(frame) - j);
+      const w1 = Math.exp(-j / 3), w2 = Math.exp(-j / 9);
+      rapido += a * w1; wr += w1; lento += a * w2; wl += w2;
+    }
+    rapido /= wr; lento /= wl;
+    const acento = Math.max(0, rapido - lento);            // picos sobre el promedio = sílaba tónica
+    dy += (lento - 0.35) * 2.2 + acento * 5.5;               // asiente hacia abajo con los acentos
+    rot += Math.sin(frame / 11 + s) * lento * 2.4 + (lento - 0.35) * 1.5 * Math.sin(frame / 27 + s);
+    dx += Math.sin(frame / 17 + 2 * s) * lento * 1.8;
+  }
+  return { rot: rot * intensidad, dx: dx * intensidad, dy: dy * intensidad };
+};
+
+/** Respiración suave (-1..1) para <Personaje aliento>. */
+export const respirar = (frame: number, semilla = 0) => Math.sin(frame / 14 + semilla * 3);
+
+/**
+ * Caminata natural de x1 a x2 empezando en el cuadro f1 y durando `dur` cuadros.
+ * Perfil de velocidad suave (arranca y frena), pasos atados a la distancia (el pie no patina), anticipación hacia atrás,
+ * inclinación al avanzar y un pequeño "asentamiento" al llegar. Devuelve x y las props de <Personaje marcha inclina>.
+ */
+export const caminata = (frame: number, x1: number, x2: number, f1: number, dur: number, paso = 62) => {
+  const dir = x2 >= x1 ? 1 : -1;
+  const p = clamp((frame - f1) / dur);
+  const suave = (u: number) => u * u * (3 - 2 * u);                 // smoothstep
+  const x = x1 + (x2 - x1) * suave(p);
+  const v = (x2 - x1) * (6 * p * (1 - p)) / dur;                     // unidades por cuadro
+  const vel = clamp(Math.abs(v) / (Math.abs(x2 - x1) * 1.5 / dur));
+  const fase = (Math.abs(x - x1) / paso) * Math.PI;
+  const caminando = frame >= f1 && frame < f1 + dur;
+  // anticipación (se echa atrás 5 cuadros), inclinación hacia adelante mientras avanza, rebote al llegar
+  const ant = frame >= f1 - 5 && frame < f1 ? -Math.sin(((frame - (f1 - 5)) / 5) * Math.PI) * 2.2 * dir : 0;
+  const llegada = frame >= f1 + dur ? Math.exp(-(frame - f1 - dur) / 5) * Math.sin((frame - f1 - dur) / 2.2) * -2.4 * dir : 0;
+  const inclina = ant + (caminando ? dir * vel * 4.2 : 0) + llegada;
+  return { x, fase, vel: caminando ? vel : 0, dir, inclina, caminando, llego: frame >= f1 + dur };
+};
