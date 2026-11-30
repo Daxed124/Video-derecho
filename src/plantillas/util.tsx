@@ -96,6 +96,17 @@ const amplitudSint = (f: number) => {
  * se ladea un poco y se mueve con "seguimiento" (sube y baja suave, no rebote mecánico).
  * `pista` = [[forma, amp]] por cuadro de voces-kit/visemas.py (si no hay, usa una amplitud inventada).
  */
+const energiaVoz = (frame: number, pista?: number[][]) => {
+  const amp = (k: number) => (pista ? (pista[Math.max(0, Math.min(pista.length - 1, k))]?.[1] ?? 0) : amplitudSint(k));
+  let rapido = 0, lento = 0, wr = 0, wl = 0;
+  for (let j = 0; j < 14; j++) {
+    const a = amp(Math.floor(frame) - j);
+    const w1 = Math.exp(-j / 3), w2 = Math.exp(-j / 9);
+    rapido += a * w1; wr += w1; lento += a * w2; wl += w2;
+  }
+  return { rapido: rapido / wr, lento: lento / wl };
+};
+
 export const cabezaViva = (frame: number, o: { activo?: boolean; pista?: number[][]; semilla?: number; intensidad?: number } = {}) => {
   const { activo = true, pista, semilla = 0, intensidad = 1 } = o;
   const s = semilla * 2.7;
@@ -141,6 +152,39 @@ export const caminata = (frame: number, x1: number, x2: number, f1: number, dur:
   // anticipación (se echa atrás 5 cuadros), inclinación hacia adelante mientras avanza, rebote al llegar
   const ant = frame >= f1 - 5 && frame < f1 ? -Math.sin(((frame - (f1 - 5)) / 5) * Math.PI) * 2.2 * dir : 0;
   const llegada = frame >= f1 + dur ? Math.exp(-(frame - f1 - dur) / 5) * Math.sin((frame - f1 - dur) / 2.2) * -2.4 * dir : 0;
-  const inclina = ant + (caminando ? dir * vel * 4.2 : 0) + llegada;
+  const inclina = ant + (caminando ? dir * vel * 6 : 0) + llegada;
   return { x, fase, vel: caminando ? vel : 0, dir, inclina, caminando, llego: frame >= f1 + dur };
 };
+
+/**
+ * Gesto de manos: en reposo, deriva leve; al hablar las manos "marcan" los acentos (bajan con la sílaba tónica),
+ * se abren con la energía de la frase y cada mano va a su propio ritmo (no simétricas).
+ */
+export const gestoViva = (frame: number, o: { activo?: boolean; pista?: number[][]; semilla?: number; intensidad?: number } = {}) => {
+  const { activo = true, pista, semilla = 0, intensidad = 1 } = o;
+  const s = semilla * 2.1;
+  let ix = 1.5 * Math.sin(frame / 37 + s), iy = 1.8 * Math.sin(frame / 29 + s);
+  let dx = 1.5 * Math.sin(frame / 41 + 2 * s), dy = 1.8 * Math.sin(frame / 33 + 3 * s);
+  if (activo) {
+    const { rapido, lento } = energiaVoz(frame, pista);
+    const acento = Math.max(0, rapido - lento);
+    const abre = (lento - 0.3) * 9;
+    ix += Math.sin(frame / 13 + s) * lento * 9 - abre;
+    iy += acento * 22 - (lento - 0.3) * 9 + Math.sin(frame / 9 + s) * lento * 3;
+    dx += Math.sin(frame / 15 + 1.7 + s) * lento * 9 + abre;
+    dy += acento * 18 - (lento - 0.3) * 8 + Math.sin(frame / 11 + 2 + s) * lento * 3;
+  }
+  const k = intensidad;
+  return { izq: [ix * k, iy * k] as [number, number], der: [dx * k, dy * k] as [number, number] };
+};
+
+/** Cambio de peso lento (-1..1): se carga a un pie y luego al otro. */
+export const pesoViva = (frame: number, semilla = 0) => Math.sin(frame / 61 + semilla * 1.9) * 0.7 + Math.sin(frame / 23 + semilla) * 0.2;
+
+/** Todo junto para <Personaje {...vida(i, { activo, semilla, pista })} />: cabeza + manos + peso + respiración. */
+export const vida = (frame: number, o: { activo?: boolean; pista?: number[][]; semilla?: number; intensidad?: number; gestos?: boolean } = {}) => ({
+  cabeza: cabezaViva(frame, o),
+  gesto: o.gestos === false ? undefined : gestoViva(frame, o),
+  peso: pesoViva(frame, o.semilla ?? 0),
+  aliento: respirar(frame, o.semilla ?? 0),
+});

@@ -33,6 +33,10 @@ export interface PersonajeProps {
   cabeza?: { rot?: number; dx?: number; dy?: number };
   /** caminata: fase (rad; un paso = π), vel 0..1 (amplitud), dir ±1, inclina en grados (hacia donde camina), bob px. Ver `caminata` */
   marcha?: { fase: number; vel: number; dir: number; inclina?: number };
+  /** gesto de manos al hablar: desplazamiento (px) de codo+mano de cada brazo. Ver `vida` / `gestoViva` */
+  gesto?: { izq: [number, number]; der: [number, number] };
+  /** cambio de peso -1..1: el cuerpo se carga a un lado (cadera y torso), los pies quedan firmes */
+  peso?: number;
   /** respiración -1..1 (el torso sube y baja un poco) */
   aliento?: number;
 }
@@ -65,18 +69,22 @@ const Mano: React.FC<{ p: Punto; tipo?: TipoMano; piel: string; dedo?: Punto }> 
 };
 
 export const Personaje: React.FC<PersonajeProps> = ({
-  quien, pose, cara, x = 0, y = 0, escala = 1, espejo = false, parpadeo = 0, rebote = 0, boca, sinObjeto = false, cabeza, marcha, aliento = 0,
+  quien, pose, cara, x = 0, y = 0, escala = 1, espejo = false, parpadeo = 0, rebote = 0, boca, sinObjeto = false, cabeza, marcha, aliento = 0, gesto, peso = 0,
 }) => {
   const f = typeof quien === "string" ? ELENCO[quien] : quien;
   if (!f) throw new Error(`Personaje no existe: ${quien}`);
   const P0: Pose = typeof pose === "object" ? pose : POSES[pose ?? f.poseBase];
   // balanceo de brazos al caminar (opuesto a las piernas)
   const mv = marcha ? marcha.vel : 0;
-  const bal = marcha ? Math.sin(marcha.fase) * 9 * mv * marcha.dir : 0;
-  const sw = (pt: Punto, k: number): Punto => [pt[0] + bal * k, pt[1] - Math.abs(bal) * 0.15];
-  const P: Pose = marcha && mv > 0.02
+  const bal = marcha ? Math.sin(marcha.fase) * 18 * mv * marcha.dir : 0;
+  const sw = (pt: Punto, k: number): Punto => [pt[0] + bal * k, pt[1] - Math.abs(bal) * 0.3 + (marcha ? Math.cos(marcha.fase) * 4 * mv * k * marcha.dir : 0)];
+  const P1: Pose = marcha && mv > 0.02
     ? { ...P0, izq: [sw(P0.izq[0], 0.5), sw(P0.izq[1], 1)], der: [sw(P0.der[0], -0.5), sw(P0.der[1], -1)] }
     : P0;
+  const mueve = (pt: Punto, d: [number, number], k: number): Punto => [pt[0] + d[0] * k, pt[1] + d[1] * k];
+  const P: Pose = gesto
+    ? { ...P1, izq: [mueve(P1.izq[0], gesto.izq, 0.55), mueve(P1.izq[1], gesto.izq, 1)], der: [mueve(P1.der[0], gesto.der, 0.55), mueve(P1.der[1], gesto.der, 1)] }
+    : P1;
   const c = cara ?? f.caraBase;
   const manga = colorManga(f.ropa.tipo, f.ropa.color);
   const larga = esLarga(f.ropa.tipo);
@@ -84,10 +92,11 @@ export const Personaje: React.FC<PersonajeProps> = ({
   const piernaIni = larga ? 220 : 150;
 
   // cuerpo superior: rebote al caminar, balanceo y inclinación (pivote en la cadera)
-  const bob = marcha ? -Math.abs(Math.sin(marcha.fase)) * 5.5 * mv : 0;
-  const rotCuerpo = marcha ? (marcha.inclina ?? 0) + Math.sin(marcha.fase) * 2.2 * mv * marcha.dir : 0;
-  const resp = 1 + aliento * 0.008;
-  const cuerpo = `translate(0 ${bob}) rotate(${rotCuerpo} 0 170) translate(0 170) scale(1 ${resp}) translate(0 -170)`;
+  const bob = marcha ? -Math.abs(Math.sin(marcha.fase)) * 8.5 * mv : 0;
+  const rotCuerpo = marcha ? (marcha.inclina ?? 0) + Math.sin(marcha.fase) * 3.6 * mv * marcha.dir : 0;
+  // aplastar/estirar: se comprime al apoyar el pie (cos² de la fase) y se estira en el paso
+  const resp = 1 + aliento * 0.008 + (marcha ? (Math.abs(Math.sin(marcha.fase)) - 0.5) * 0.035 * mv : 0);
+  const cuerpo = `translate(${peso * 5} ${bob}) rotate(${rotCuerpo + peso * 1.6} 0 170) translate(0 170) scale(1 ${resp}) translate(0 -170)`;
   const cab = cabeza ?? {};
   const cabezaT = `translate(${cab.dx ?? 0} ${rebote + (cab.dy ?? 0)}) rotate(${cab.rot ?? 0} 0 40)`;
 
@@ -102,8 +111,8 @@ export const Personaje: React.FC<PersonajeProps> = ({
       {/* piernas */}
       {[-1, 1].map((sg) => {
         const ph = marcha ? marcha.fase + (sg > 0 ? Math.PI : 0) : 0;
-        const lift = marcha ? Math.max(0, Math.sin(ph)) * 15 * mv : 0;
-        const fwd = marcha ? Math.cos(ph) * 13 * mv * marcha.dir : 0;
+        const lift = marcha ? Math.max(0, Math.sin(ph)) * 22 * mv : 0;
+        const fwd = marcha ? Math.cos(ph) * 17 * mv * marcha.dir : 0;
         const rodilla: Punto = [12 * sg + fwd * 0.45, Math.max(200, piernaIni) - lift * 0.55];
         const pie: Punto = [14 * sg + fwd, 248 - lift];
         const pts = `${10 * sg},${piernaIni} ${rodilla.join(",")} ${pie.join(",")}`;
