@@ -2,7 +2,7 @@ import React from "react";
 import { Personaje, POSES, mezclarPose, NombreCara, NombrePose, bocaEnCuadro } from "../personajes";
 import { Escenario, enCalle, enMundo, CarroLado, CarroAtras, Lugar, Clima } from "../escenarios";
 import { Impacto, LineasImpacto, LineasVelocidad, Grietas, Fragmentos, Humo, Destello, Lanzado, Piedra, Signo, sacudida } from "../efectos";
-import { lerp, easeOut, easeInOut, vida, cabezaViva, caminata, respirar, parpadeo, caminar, resorte, clamp, TextoPrincipal, TarjetaCita, DatoPro, TipoTexto } from "./util";
+import { lerp, easeOut, easeInOut, vida, vidaCamina, cabezaViva, caminata, respirar, parpadeo, caminar, resorte, clamp, TextoPrincipal, TarjetaCita, DatoPro, TipoTexto } from "./util";
 
 /**
  * PLANTILLAS: escenas completas listas para usar.
@@ -137,7 +137,7 @@ export const PlantillaClase: React.FC<Base & { habla?: "lex" | "estudiante"; pan
       <Escenario tipo="aula" t={i} pantalla={pantalla} tiza={tiza ?? clamp(i / 90)} />
       <Personaje quien="lex" {...enMundo(c ? c.x : 150, 1.72, 250)} pose={lexPose} cara={caraLex} sinObjeto
         boca={habla === "lex" && pistaLex && (!c || c.llego) ? bocaEnCuadro(pistaLex, i) : undefined}
-        {...vida(i - (c?.caminando ? 3 : 0), { activo: habla === "lex" && (!c || c.llego), semilla: 1, pista: pistaLex, gestos: !c || c.llego })} marcha={c && (c.caminando || Math.abs(c.inclina) > 0.05) ? c : undefined}
+        {...vidaCamina(i, c, DUR, { activo: habla === "lex" && (!c || c.llego), semilla: 1, pista: pistaLex })} marcha={c && (c.caminando || Math.abs(c.inclina) > 0.05) ? c : undefined}
         parpadeo={parpadeo(i, 1)} />
       <Escenario tipo="aula" capa="medio" t={i} />
       <Personaje quien="estudiante" {...enMundo(-420, 1.3, 140)} pose={estPose} cara={habla === "estudiante" ? caraEst : "pensativo"} sinObjeto boca={habla === "estudiante" && pistaEst ? bocaEnCuadro(pistaEst, i) : undefined} {...vida(i, { activo: habla === "estudiante", semilla: 2, pista: pistaEst, gestos: false })} parpadeo={parpadeo(i, 2)} />

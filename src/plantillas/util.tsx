@@ -152,7 +152,7 @@ export const caminata = (frame: number, x1: number, x2: number, f1: number, dur:
   // anticipación (se echa atrás 5 cuadros), inclinación hacia adelante mientras avanza, rebote al llegar
   const ant = frame >= f1 - 5 && frame < f1 ? -Math.sin(((frame - (f1 - 5)) / 5) * Math.PI) * 0.8 * dir : 0;
   const llegada = frame >= f1 + dur ? Math.exp(-(frame - f1 - dur) / 5) * Math.sin((frame - f1 - dur) / 2.2) * -0.8 * dir : 0;
-  const inclina = ant + (caminando ? dir * vel * 0.8 : 0) + llegada;
+  const inclina = ant + 0 + llegada;
   return { x, fase, vel: caminando ? vel : 0, dir, inclina, caminando, llego: frame >= f1 + dur };
 };
 
@@ -188,3 +188,10 @@ export const vida = (frame: number, o: { activo?: boolean; pista?: number[][]; s
   peso: pesoViva(frame, o.semilla ?? 0),
   aliento: respirar(frame, o.semilla ?? 0),
 });
+
+/** `vida` para quien acaba de caminar: sin cambio de peso ni gestos mientras camina (el cuerpo va derecho), y los recupera poco a poco al llegar. */
+export const vidaCamina = (frame: number, c: { caminando: boolean; llego: boolean } | null, dur: number, o: { activo?: boolean; pista?: number[][]; semilla?: number } = {}, f1 = 6) => {
+  const v = vida(frame - (c?.caminando ? 3 : 0), { ...o, gestos: !c || c.llego });
+  const k = c ? clamp((frame - (f1 + dur + 4)) / 24) : 1;
+  return { ...v, peso: v.peso * k };
+};
