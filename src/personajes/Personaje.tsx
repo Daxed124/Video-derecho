@@ -1,3 +1,4 @@
+import type { BocaForma } from "./boca";
 import React from "react";
 import { FichaPersonaje, NombreCara, NombrePose, Punto } from "./tipos";
 import { POSES, Pose, HOMBRO_IZQ, HOMBRO_DER, TipoMano } from "./poses";
@@ -25,7 +26,7 @@ export interface PersonajeProps {
   /** desplazamiento vertical de la cabeza (rebote al hablar), en px */
   rebote?: number;
   /** apertura de la boca 0..1 (ver envolvente de audio). Si no se pasa, la boca es la de la expresión */
-  boca?: number;
+  boca?: number | BocaForma;
   /** quitar objeto en mano */
   sinObjeto?: boolean;
 }

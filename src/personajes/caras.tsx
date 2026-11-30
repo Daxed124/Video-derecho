@@ -1,5 +1,6 @@
 import React from "react";
 import { NombreCara } from "./tipos";
+import { BocaForma, BocaViseme, bocaDeApertura } from "./boca";
 
 const K = "#111";
 const L = { fill: "none", stroke: K, strokeWidth: 3, strokeLinecap: "round" as const };
@@ -18,23 +19,15 @@ const BOCA: Record<NombreCara, { y: number; sonrisa: number }> = {
   nervioso: { y: 22, sonrisa: 0 }, cuestionador: { y: 24, sonrisa: 0 },
 };
 
-/** Boca hablando. `a` = apertura 0..1 (0 = cerrada). Con 4 niveles (0, .33, .66, 1) se ve estilo caricatura. */
-export const BocaHabla: React.FC<{ cara: NombreCara; a: number }> = ({ cara, a }) => {
+/** Boca hablando: recibe una forma (visema) o una apertura 0..1 (envolvente simple). */
+export const BocaHabla: React.FC<{ cara: NombreCara; a: number | BocaForma }> = ({ cara, a }) => {
   const { y, sonrisa } = BOCA[cara];
-  if (a < 0.06) return <path d={`M-9 ${y} Q0 ${y + sonrisa} 9 ${y}`} {...L} />;
-  const ry = 2.5 + 9 * a;
-  const rx = 6.5 + 3.5 * (1 - a) + sonrisa * 0.5;
-  const cy = y + ry * 0.55;
-  return (
-    <g>
-      <ellipse cx={0} cy={cy} rx={rx} ry={ry} fill={K} />
-      {a > 0.55 && <ellipse cx={0} cy={cy + ry * 0.55} rx={rx * 0.62} ry={ry * 0.38} fill="#E57373" />}
-    </g>
-  );
+  const forma = typeof a === "number" ? bocaDeApertura(a) : a;
+  return <BocaViseme forma={forma} y={y} sonrisa={sonrisa} />;
 };
 
 /** `boca` (opcional, 0..1): si se pasa, reemplaza la boca de la expresión por la boca hablando. Los ojos y cejas no cambian. */
-export const Cara: React.FC<{ cara: NombreCara; piel: string; parpadeo?: number; boca?: number }> = ({ cara, piel, parpadeo = 0, boca }) => {
+export const Cara: React.FC<{ cara: NombreCara; piel: string; parpadeo?: number; boca?: number | BocaForma }> = ({ cara, piel, parpadeo = 0, boca }) => {
   // parpadeo 0..1 aplasta los ojos (usar en Remotion)
   const sy = 1 - parpadeo * 0.9;
   const ojos = (p: { dx?: number; dy?: number; r?: number } = {}) => (
