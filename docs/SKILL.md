@@ -66,7 +66,8 @@ Cada plantilla es una escena completa animada (escenario + personajes + efectos 
 | `fiscalia` | denuncia o entrevista con el MP | `habla` (`mp`/`visitante`), `visitante`, `caraVisitante`, `policia` |
 
 Todo está vivo solo:
-- **Personajes:** parpadeo y rebote al hablar.
+- **Personajes:** parpadeo, respiración, cabeza que se mueve sola y asiente con la voz, manos que gesticulan al hablar y cambio de peso (`vida`). Al caminar (`clase` con `lexCamina`), pasos con piernas, balanceo de brazos y cuerpo derecho; llega, se asienta y luego habla.
+- **Boca:** si la plantilla recibe la pista de visemas del audio (`clase`: `pistaLex`, `pistaEst`), la boca toma la forma de cada sonido (sección 4).
 - **Exteriores:** árboles que se mecen, hojas que caen, pájaros, luciérnagas de noche, flores, nubes que avanzan y lluvia que cae.
 - **Aula:** compañeros que se mueven, proyector que parpadea, reloj que avanza y tiza que escribe.
 
@@ -133,6 +134,10 @@ Un audio por escena en `public/audio/<id>.mp3`. **Acento:** español latino neut
    - Voces probadas: Lex = "Chris" (`dI0RrgrxoUdAtlJhJuTZ`), estudiante = "Jonathan" (`xcOFpEXg88SNzTTlsp3H`).
 3. **Voz propia:** el usuario graba un archivo por escena.
 
+**Voces listas en `voces/`:** `lex`, `estudiante`, `mp`, `victima`. Faltan: `juez`, `acusado`, `testigoMujer`, `testigoHombre`, `perita`, `policia`, `actuario` (en el notebook, celda 5 con `SOLO` = ids separados por espacio, sin comillas).
+
+**Boca sincronizada (visemas):** con los mp3 listos, corre `python voces-kit/visemas.py guion.json public/audio` → `src/visemas.json` (por escena: `[[forma, amplitud]]` por cuadro a 30 fps; formas `X A B C D E F G` = reposo, m/b/p, i, e, a, o, u, f/v). Alinea el texto de la narración con la energía del audio; solo usa numpy/ffmpeg. En la plantilla: `boca={bocaEnCuadro(pista, frame)}` y `{...vida(frame, { activo, pista })}` para que cabeza y manos sigan la voz. Sin audio, la boca queda con la expresión de la cara.
+
 Si falta la voz de un personaje en `voces/`, créala con `voces-kit/elenco_voces_colab.ipynb`: Qwen inventa el timbre, Chatterbox lo dice en buen español y el usuario elige entre 4 opciones. No clones voces reales sin permiso.
 
 En la narración, los artículos van en palabras ("artículo quince"); en pantalla, en cifras. Duración de escena = audio + 0.3 s (+0.6 s si hay cita), en `src/duraciones.json`. **La voz manda el ritmo; nunca estires audios.**
@@ -163,7 +168,11 @@ En la narración, los artículos van en palabras ("artículo quince"); en pantal
 - Dibujo nuevo: `P3`/`muro`/`frente`/`plano`/`Caja`/`Cuarto3D` (interiores) y `P(X,z,h)` (exteriores).
 
 **Animar:**
-- Utilidades: `caminar`, `hablar(frame)` (rebote), `parpadeo(frame, semilla)`, `mezclarPose(a, b, t)` (ya limita t a 0–1), `easeOut`, `resorte`.
+- **Vida (usar siempre):** `<Personaje {...vida(frame, { activo, pista, semilla })} />` junta `cabeza` (`cabezaViva`), `gesto` de manos (`gestoViva`), `peso` (`pesoViva`) y `aliento` (`respirar`). `gestos: false` si la pose ocupa las manos (juramento, mazo).
+- **Caminar:** `const c = caminata(frame, x1, x2, inicio, dur)` → `<Personaje x={c.x} marcha={c} {...vidaCamina(frame, c, dur, {...})} />` (arranca y frena suave, pasos atados a la distancia, sin inclinarse). `caminar` es la versión vieja (deslizar con saltito); no usarla.
+- **Boca:** `boca={bocaEnCuadro(pista, frame)}` (visemas) o `boca={0..1}` (apertura simple).
+- Otras: `parpadeo(frame, semilla)`, `mezclarPose(a, b, t)` (ya limita t a 0–1), `easeOut`, `easeInOut`, `resorte`. `hablar(frame)` (rebote) quedó reemplazado por `vida`.
+- Vista rápida de exteriores: `node build/vista-ext.cjs colonia,juzgado noche` (de `scripts/vista-ext.tsx`).
 - Texto: `TextoPrincipal`, `TarjetaCita`, `DatoPro`.
 
 **Efectos** (`src/efectos`): `sacudida`, `Impacto` (¡PUM!/¡CRASH!), `LineasImpacto`, `LineasVelocidad`, `Grietas` + `Fragmentos`, `Humo`, `Destello` (blanco golpe · rojo ilícito · verde lícito), `Lanzado` + `Piedra`, `Signo`. Para carros: `CarroAtras` y `CarroLado`.
@@ -192,13 +201,14 @@ En la narración, los artículos van en palabras ("artículo quince"); en pantal
 ### Exteriores (`tipo="exterior"`, lugar × clima, siempre con `t={frame}`)
 
 **Lugares:**
-- **`colonia`:** casas con tinacos, rejas, postes y cables. Para barrio, robo a casa, arrendamiento.
-- **`comercial`:** farmacia, abarrotes, tacos y papelería, con toldos y un carro. Para compraventa, Profeco y robo a negocio.
-- **`parque`:** árboles que se mecen, flores, banca, faroles, hojas, pájaros y luciérnagas. Para vía pública, riña y testigos.
-- **`juzgado`:** edificio de tribunal con columnas, frontón y escalinata, **sin nombre de institución**. Para llegar a la audiencia, sentencia o amparo.
+Todos los edificios tienen volumen (cara frontal más oscura, cornisa saliente, ventanas con marco, travesaños y sombra). Postes de luz dobles y altos: un brazo a la calle y otro a la banqueta (`Poste calle={±1}`).
+- **`colonia`:** casas de colores con tinacos, antenas, balcones, rejas, puertas con perilla, postes dobles y cables. Para barrio, robo a casa, arrendamiento.
+- **`comercial`:** farmacia, abarrotes, tacos y papelería con toldos, aparadores y el nombre pintado en la fachada en perspectiva (`TextoEnMuro`); oficinas enfrente y un carro. Para compraventa, Profeco y robo a negocio.
+- **`parque`:** camino, árboles que se mecen, flores, dos bancas de hierro mirando al camino, postes dobles, hojas, pájaros y luciérnagas. Para vía pública, riña y testigos.
+- **`juzgado`:** edificio neoclásico simétrico al fondo de una plaza: pórtico de 6 columnas, frontón con balanza, escalinata, alas de cantera de 2 pisos, farolas, calle transversal con cebra horizontal y jardín. **Sin nombre de institución** (friso azul vacío). Para llegar a la audiencia, sentencia o amparo.
   - Antes de ponerle nombre (prop `letrero`, p. ej. "Poder Judicial de la Federación" o el tribunal de un estado), **pregúntale al usuario** cuál quiere. Si no responde, se queda sin nombre.
   - Igual con cualquier escena que muestre a qué institución pertenece un lugar: no inventes ni asumas el nombre.
-- **`cruce`:** semáforo, ALTO, cebra y calle transversal. Para tránsito y daños.
+- **`cruce`:** semáforo de brazo sobre los carriles, ALTO (borde blanco) en la esquina del fondo, cebra y calle transversal. Para tránsito y daños.
 
 **Climas:** `dia` · `atardecer` · `noche` (luces encendidas) · `lluvia` (charcos y gotas que caen). Usa el que diga el caso; si nada lo indica, `dia`.
 
