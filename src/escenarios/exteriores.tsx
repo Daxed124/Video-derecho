@@ -508,27 +508,49 @@ const Comercial: React.FC<{ modo: Modo }> = ({ modo }) => {
   );
 };
 
-/** Banca de parque a la orilla del camino, mirando hacia él (+X). Va a lo largo del camino (z1..z2), en X = orilla. */
-const Banca: React.FC<{ X: number; z1: number; z2: number }> = ({ X, z1, z2 }) => {
-  const Xa = X - 150; // respaldo, más lejos del camino
-  const H = 160, M = "#7A4E2A", M2 = "#A86B3C", F = "#2B2B2B";
-  const pata = (XX: number, z: number, h: number) => { const [a, b2] = [P(XX, z, 0), P(XX, z, h)]; return <line x1={a[0]} y1={a[1]} x2={b2[0]} y2={b2[1]} stroke={F} strokeWidth={Math.max(3, 30 * f(z))} strokeLinecap="round" />; };
-  const zs = [z1 + 0.04, z2 - 0.04];
+/**
+ * Banca de parque a la orilla del camino, mirando hacia él. Va a lo largo del camino (z1..z2).
+ * X = canto delantero del asiento; lado = -1 si está a la izquierda del camino (respaldo hacia -X), +1 a la derecha.
+ * Costados de hierro fundido con curva, asiento de 4 tablas, respaldo de 3 tablas inclinado, sombra.
+ */
+const Banca: React.FC<{ X: number; z1: number; z2: number; lado?: -1 | 1 }> = ({ X, z1, z2, lado = -1 }) => {
+  const d = (u: number) => X + lado * u; // u: distancia hacia atrás desde el canto (0 = canto, 170 = respaldo)
+  const H = 170, F = "#2B2B2B";
+  const tabla = ["#B57A47", "#A86B3C", "#B57A47", "#9C6236"];
+  // perfil del costado (plano z constante): pata delantera, apoyo del asiento, respaldo curvo, pata trasera
+  const costado = (z: number) => {
+    const q = (u: number, h: number) => P(d(u), z, h).map((v) => v.toFixed(1)).join(" ");
+    const w = Math.max(2.5, 26 * f(z));
+    return (
+      <g key={z} fill="none" stroke={F} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round">
+        <path d={`M${q(10, 0)} Q${q(-5, 80)} ${q(15, H - 10)} L${q(165, H - 10)}`} />
+        <path d={`M${q(150, 0)} Q${q(160, 120)} ${q(175, H)} Q${q(195, 330)} ${q(215, 500)}`} />
+        <path d={`M${q(15, H - 10)} Q${q(10, 230)} ${q(40, 270)} L${q(170, 270)}`} strokeWidth={w * 0.8} />
+      </g>
+    );
+  };
+  const zs = [z1 + 0.03, (z1 + z2) / 2, z2 - 0.03];
+  const sombra = pts([P(d(-30), z1, 0), P(d(200), z1, 0), P(d(200), z2, 0), P(d(-30), z2, 0)]);
   return (
     <g>
-      {/* patas traseras y respaldo (dos tablas) */}
-      {zs.map((z) => <g key={z}>{pata(Xa, z, 470)}</g>)}
-      <Q p={enMuro(Xa, z1, z2, 300, 360)} fill={M} sw={2.5} />
-      <Q p={enMuro(Xa, z1, z2, 390, 450)} fill={M2} sw={2.5} />
-      {/* asiento: tres tablas (cara de arriba) + canto */}
-      {[0, 1, 2].map((i) => { const xa = Xa + 10 + i * 48, xb = xa + 42; return <Q key={i} p={pts([P(xa, z1, H), P(xb, z1, H), P(xb, z2, H), P(xa, z2, H)])} fill={i % 2 ? M2 : "#B57A47"} sw={2} />; })}
-      <Q p={enMuro(X, z1, z2, H - 30, H)} fill={M} sw={2.5} />
-      {/* patas delanteras y brazos */}
-      {zs.map((z) => <g key={`f${z}`}>
-        {pata(X - 10, z, H - 30)}
-        <Q p={pts([P(Xa, z, 250), P(X, z, 250), P(X, z, 275), P(Xa, z, 275)])} fill={F} sw={2} />
-        {pata(X - 10, z, 270)}
-      </g>)}
+      <polygon points={sombra} fill="#000000" opacity={0.12} />
+      {/* costado lejano primero */}
+      {costado(zs[2])}
+      {/* respaldo: 3 tablas sobre plano casi vertical (inclinado hacia atrás) */}
+      {[0, 1, 2].map((i) => {
+        const h1 = 300 + i * 70, h2 = h1 + 52;
+        const u1 = 182 + i * 10, u2 = u1 + 7;
+        return <Q key={`r${i}`} p={pts([P(d(u1), z1 - 0.02, h1), P(d(u1), z2 + 0.02, h1), P(d(u2), z2 + 0.02, h2), P(d(u2), z1 - 0.02, h2)])} fill={tabla[i]} sw={2.5} />;
+      })}
+      {/* asiento: 4 tablas, cara de arriba */}
+      {[0, 1, 2, 3].map((i) => {
+        const ua = 150 - i * 38, ub = ua - 32;
+        return <Q key={`s${i}`} p={pts([P(d(ua), z1 - 0.02, H), P(d(ub), z1 - 0.02, H), P(d(ub), z2 + 0.02, H), P(d(ua), z2 + 0.02, H)])} fill={tabla[i]} sw={2} />;
+      })}
+      <Q p={enMuro(d(0), z1 - 0.02, z2 + 0.02, H - 28, H)} fill="#7A4E2A" sw={2.5} />
+      {/* costados de enfrente y central */}
+      {costado(zs[1])}
+      {costado(zs[0])}
     </g>
   );
 };
@@ -539,7 +561,8 @@ const Parque: React.FC<{ modo: Modo; t?: number }> = ({ modo, t = 0 }) => (
       <Q p={frontal(-3000, 4000, 40, 0, 900)} fill="#5D8F4F" sw={2} />
       <Flores />
       {[[-1500, 14], [1900, 12], [-1000, 10], [1300, 9], [-1300, 7], [1700, 6], [-1600, 3.6], [1900, 3.2], [-1700, 1.9]].map(([X, z], i) => <Arbol key={i} X={X} z={z} t={t} c={i % 2 ? "#5DAE55" : "#4E9A4A"} />)}
-      <Banca X={-760} z1={2.6} z2={3.4} />
+      <Banca X={-760} z1={2.6} z2={3.4} lado={-1} />
+      <Banca X={960} z1={2.8} z2={3.6} lado={1} />
     </>}
     {[10, 4.5, 2].map((z, i) => <Poste key={z} X={i % 2 ? 1100 : -850} z={z} h={2900} calle={i % 2 ? -1 : 1} modo={modo} />)}
   </g>
