@@ -1,5 +1,7 @@
 import React from "react";
 import { PLANTILLAS, NombrePlantilla } from "./Plantillas";
+import { CamaraViva, TextoPrincipal, TipoTexto } from "./util";
+import { animacionViva } from "../animacion";
 
 /** Una escena del guion.json lista para dibujarse con su plantilla */
 export interface EscenaGuion {
@@ -11,7 +13,18 @@ export interface EscenaGuion {
   tipo?: string;
   narracion?: string;
   habla?: string;
+  /** cuadros (desde el inicio de la escena) de las palabras clave: la cámara empuja un poco (animación "viva") */
+  enfasis?: number[];
 }
+
+/** Cuadros de golpe de la escena (la cámara se frena ahí). */
+const GOLPE_POR_DEFECTO: Partial<Record<NombrePlantilla, [string, number]>> = { ataque: ["golpeEn", 16], choque: ["choqueEn", 14], dano: ["rompeEn", 18] };
+const golpesDe = (e: EscenaGuion) => {
+  const g = ["golpeEn", "choqueEn", "rompeEn", "mazoEn"].map((k) => e.props?.[k]).filter((v): v is number => typeof v === "number");
+  const d = GOLPE_POR_DEFECTO[e.plantilla];
+  if (d && e.props?.[d[0]] === undefined) g.push(d[1]);
+  return g;
+};
 
 /** Dibuja una escena del guion en el frame dado (frame relativo al inicio de la escena). */
 export const EscenaDeGuion: React.FC<{ escena: EscenaGuion; frame: number; pista?: number[][] }> = ({ escena, frame, pista }) => {
@@ -19,9 +32,16 @@ export const EscenaDeGuion: React.FC<{ escena: EscenaGuion; frame: number; pista
   const voz = escena.plantilla === "clase" ? (escena.habla === "estudiante" ? { pistaEst: pista } : { pistaLex: pista }) : { pista };
   const P = PLANTILLAS[escena.plantilla] as React.FC<any>;
   if (!P) throw new Error(`Plantilla desconocida: ${escena.plantilla}`);
+  const viva = animacionViva();
   return (
     <svg viewBox="0 0 1080 1920" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-      <P frame={frame} texto={escena.texto} tipo={escena.tipo} {...voz} {...(escena.props ?? {})} />
+      <CamaraViva frame={frame} enfasis={escena.enfasis} golpes={golpesDe(escena)}>
+        <P frame={frame} {...voz} {...(escena.props ?? {})} texto={viva ? undefined : escena.texto} tipo={escena.tipo} />
+      </CamaraViva>
+      {/* con cámara viva el texto va fuera de la cámara: no crece ni se corta con el acercamiento */}
+      {viva && escena.texto && (
+        <TextoPrincipal frame={frame - Number(escena.props?.textoDesde ?? 0)} texto={escena.texto} tipo={escena.tipo as TipoTexto} />
+      )}
     </svg>
   );
 };

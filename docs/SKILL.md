@@ -152,6 +152,13 @@ En la narración, los artículos van en palabras ("artículo quince"); en pantal
 6. Render: `npx remotion render VideoDerecho out/video.mp4 --codec=h264`.
 7. Entrega el MP4, las fuentes y qué escenas convendría mejorar.
 
+## Acabado del paquete (tres interruptores, ya activos)
+
+- **Personajes "dibujado"** (`ESTILO_PERSONAJE` en `src/personajes/paleta.ts`): contorno ciruela grueso-delgado, sombra suave en media luna, cabeza con leve inclinación. Por escena: `<Personaje estilo="clasico" />`.
+- **Animación "viva"** (`ANIMACION` en `src/animacion.ts`): cámara que respira (acercamiento lento, se frena en golpes), sacudida seca de 7 cuadros, parpadeo irregular de 4 cuadros. En el guion, `"enfasis": [cuadros]` da un empujón de cámara en las palabras clave. El texto grande va fuera de la cámara.
+- **Atmósfera de clima** (`ATMOSFERA` y `FICHAS_CLIMA` en `src/escenarios/clima.ts`): cielo degradado, niebla de lejanía hacia el punto de fuga, sombras de color, tintes por clima y piso mojado con reflejos en lluvia. Todo color de clima se cambia en la ficha, no en los lugares.
+- Hojas de comparación: `scripts/hoja-estilo.tsx`, `scripts/hoja-clima.tsx` (resultado en `salida/prueba-*.png`).
+
 ## 6. Piezas (solo si ninguna plantilla sirve)
 
 **Capas** (siempre en este orden):

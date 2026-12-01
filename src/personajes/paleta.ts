@@ -30,3 +30,6 @@ export const TRAZO = {
   piernaDentro: 11,
   cara: 3,
 };
+
+// Estilo de dibujo de los personajes: "clasico" (actual) o "dibujado" (prueba). Cambiar aquí cambia todos los videos.
+export const ESTILO_PERSONAJE: "clasico" | "dibujado" = "dibujado";

@@ -1,6 +1,7 @@
 import React from "react";
 import { K, SW, Texto, MARCA } from "./base";
 import type { Capa } from "./interiores";
+import { FICHAS_CLIMA, ATMOSFERA, NIEBLA_LUGAR } from "./clima";
 
 export type Lugar = "colonia" | "comercial" | "parque" | "juzgado" | "cruce";
 export type Clima = "dia" | "atardecer" | "noche" | "lluvia";
@@ -49,9 +50,20 @@ const Cielo: React.FC<{ clima: Clima; t?: number }> = ({ clima, t = 0 }) => {
   const dx = (base: number, vel: number) => ((base + t * vel) % 1400) - 160;
   return (
   <g>
-    <rect width={1080} height={HORIZONTE_EXT + 10} fill={CIELO[clima]} />
+    {ATMOSFERA.activa ? (
+      <>
+        <defs>
+          <linearGradient id={`cielo-${clima}`} x1="0" y1="0" x2="0" y2="1">
+            {FICHAS_CLIMA[clima].cielo.map((c, i, a) => <stop key={i} offset={i / (a.length - 1)} stopColor={c} />)}
+          </linearGradient>
+        </defs>
+        <rect width={1080} height={HORIZONTE_EXT + 10} fill={`url(#cielo-${clima})`} />
+      </>
+    ) : (
+      <rect width={1080} height={HORIZONTE_EXT + 10} fill={CIELO[clima]} />
+    )}
     {clima === "dia" && <><circle cx={900} cy={130} r={70} fill="#F7D26A" stroke={K} strokeWidth={SW} /><Nube x={dx(300, 0.6)} y={140} /><Nube x={dx(700, 0.35)} y={420} s={0.6} /></>}
-    {clima === "atardecer" && <><rect y={760} width={1080} height={240} fill="#E57A5A" /><circle cx={540} cy={900} r={110} fill="#F7D26A" stroke={K} strokeWidth={SW} /><Nube x={dx(260, 0.4)} y={150} c="#F5C9A8" /></>}
+    {clima === "atardecer" && <>{!ATMOSFERA.activa && <rect y={760} width={1080} height={240} fill="#E57A5A" />}<circle cx={540} cy={900} r={110} fill="#F7D26A" stroke={K} strokeWidth={SW} /><Nube x={dx(260, 0.4)} y={150} c="#F5C9A8" /></>}
     {clima === "noche" && <><circle cx={900} cy={130} r={60} fill="#F2E3B3" stroke={K} strokeWidth={SW} />{Array.from({ length: 26 }).map((_, i) => <circle key={i} cx={(i * 211) % 1080} cy={50 + ((i * 97) % 600)} r={3} fill="#F2E3B3" />)}</>}
     {clima === "lluvia" && <><Nube x={dx(220, 0.5)} y={220} s={1.4} c="#6E7B88" /><Nube x={dx(660, 0.3)} y={170} s={1.2} c="#5F6B77" /><Nube x={dx(960, 0.45)} y={340} s={1.1} c="#6E7B88" /></>}
   </g>
@@ -60,9 +72,13 @@ const Cielo: React.FC<{ clima: Clima; t?: number }> = ({ clima, t = 0 }) => {
 
 /* ---------- piezas en perspectiva ---------- */
 /** mezcla un color #RRGGBB con negro (k>0) o con blanco (k<0) */
+/** color de sombra del clima que se está dibujando (con la atmósfera nueva las sombras van hacia él, no hacia negro) */
+let SOMBRA_ACTUAL: string | null = null;
 const tono = (hex: string, k: number) => {
   const n = parseInt(hex.slice(1), 16);
-  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(k >= 0 ? v * (1 - k) : v + (255 - v) * -k));
+  const s = SOMBRA_ACTUAL ? parseInt(SOMBRA_ACTUAL.slice(1), 16) : 0;
+  const sc = [s >> 16, (s >> 8) & 255, s & 255];
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v, j) => Math.round(k >= 0 ? v * (1 - k) + sc[j] * k : v + (255 - v) * -k));
   return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
 };
 const CORTINAS = ["#E57373", "#F2C14E", "#7FB7A4", "#C9A0DC"];
@@ -790,19 +806,72 @@ const Cruce: React.FC<{ modo: Modo; sinCarro?: boolean }> = ({ modo, sinCarro })
 
 const LUGARES: Record<Lugar, React.FC<{ modo: Modo; t?: number; letrero?: string }>> = { colonia: Colonia, comercial: Comercial, parque: Parque, juzgado: Juzgado, cruce: Cruce };
 
+/**
+ * Piso mojado (atmósfera nueva, lluvia): el cielo y las fachadas se reflejan en el piso, estirados hacia abajo
+ * y borrosos, más fuerte al fondo y casi nada a los pies. Va antes de los objetos, así nada queda tapado.
+ * Con un punto de fuga, reflejar todo sobre el horizonte es buena aproximación para lo lejano (donde más se ve).
+ */
+const SIN_REFLEJO = new Set<Lugar>(["juzgado"]);
+const PisoMojado: React.FC<{ lugar: Lugar; clima: Clima; t: number; letrero?: string }> = ({ lugar, clima, t, letrero }) => {
+  const L = LUGARES[lugar];
+  const piso = lugar === "parque" ? enPisoQ(-700, 900, 0.5, Z_FIN) : enPisoQ(-700, 2100, 0.5, Z_FIN);
+  const id = `mojado-${lugar}`;
+  // brillo húmedo del piso: el color del cielo se asoma en todo el piso, un poco más al fondo
+  const brillo = (
+    <>
+      <defs>
+        <linearGradient id={`${id}-brillo`} x1="0" y1={HORIZONTE_EXT} x2="0" y2={1920} gradientUnits="userSpaceOnUse">
+          <stop offset={0} stopColor={FICHAS_CLIMA[clima].niebla.color} stopOpacity={0.35} />
+          <stop offset={1} stopColor={FICHAS_CLIMA[clima].niebla.color} stopOpacity={0.08} />
+        </linearGradient>
+      </defs>
+      <polygon points={piso} fill={`url(#${id}-brillo)`} />
+    </>
+  );
+  // el juzgado está a media distancia sobre una plaza: su reflejo sobre el horizonte caería en la calle. Solo brillo.
+  if (SIN_REFLEJO.has(lugar)) return <g>{brillo}</g>;
+  return (
+    <g>
+      {brillo}
+      <defs>
+        <clipPath id={`${id}-piso`}><polygon points={piso} /></clipPath>
+        <linearGradient id={`${id}-fade`} x1="0" y1={HORIZONTE_EXT} x2="0" y2={1920} gradientUnits="userSpaceOnUse">
+          {/* solo la franja lejana: ahí reflejar sobre el horizonte es correcto; lo cercano se reflejaría en el lugar equivocado */}
+          <stop offset={0} stopColor="#fff" stopOpacity={0.55} />
+          <stop offset={0.17} stopColor="#fff" stopOpacity={0.25} />
+          <stop offset={0.35} stopColor="#fff" stopOpacity={0} />
+        </linearGradient>
+        <mask id={`${id}-mask`}><rect y={HORIZONTE_EXT} width={1080} height={1920 - HORIZONTE_EXT} fill={`url(#${id}-fade)`} /></mask>
+        <filter id={`${id}-blur`} x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1.5 9" /></filter>
+      </defs>
+      <g clipPath={`url(#${id}-piso)`} mask={`url(#${id}-mask)`}>
+        <g filter={`url(#${id}-blur)`} transform={`translate(0 ${2 * HORIZONTE_EXT}) scale(1 -1)`}>
+          <Cielo clima={clima} t={t} />
+          <L modo="base" t={t} letrero={letrero} />
+        </g>
+      </g>
+    </g>
+  );
+};
+
 export const Exterior: React.FC<{ lugar: Lugar; clima: Clima; capa: Capa; t?: number; letrero?: string }> = ({ lugar, clima, capa, t = 0, letrero }) => {
   const L = LUGARES[lugar];
   const noche = clima === "noche";
+  const ficha = FICHAS_CLIMA[clima];
+  const atm = ATMOSFERA.activa;
+  SOMBRA_ACTUAL = atm ? ficha.sombra : null;
   if (capa === "medio") return null;
   if (capa === "frente") {
     return (
       <g>
-        {noche && <rect width={1080} height={1920} fill="#0B1530" opacity={0.2} />}
+        {atm
+          ? ficha.tintePersonajes && <rect width={1080} height={1920} fill={ficha.tintePersonajes.color} opacity={ficha.tintePersonajes.opacidad} />
+          : noche && <rect width={1080} height={1920} fill="#0B1530" opacity={0.2} />}
         {lugar === "parque" && clima !== "noche" && clima !== "lluvia" && <Hojas t={t} />}
         {lugar === "parque" && noche && <Luciernagas t={t} />}
-        {clima === "atardecer" && <rect width={1080} height={1920} fill="#F28C28" opacity={0.08} />}
+        {!atm && clima === "atardecer" && <rect width={1080} height={1920} fill="#F28C28" opacity={0.08} />}
         {clima === "lluvia" && <>
-          <rect width={1080} height={1920} fill="#3A4654" opacity={0.1} />
+          {!atm && <rect width={1080} height={1920} fill="#3A4654" opacity={0.1} />}
           {Array.from({ length: 160 }).map((_, i) => {
             const x = ((i * 137 - t * 6) % 1120 + 1120) % 1120, y = ((i * 251) + t * 38) % 1920;
             return <line key={i} x1={x} y1={y} x2={x - 16} y2={y + 56} stroke="#E3EBF3" strokeWidth={4} strokeLinecap="round" opacity={0.7} />;
@@ -816,11 +885,29 @@ export const Exterior: React.FC<{ lugar: Lugar; clima: Clima; capa: Capa; t?: nu
       <Cielo clima={clima} t={t} />
       {(clima === "dia" || clima === "atardecer") && <Pajaros t={t} />}
       <Suelo lugar={lugar} clima={clima} />
+      {atm && clima === "lluvia" && <PisoMojado lugar={lugar} clima={clima} t={t} letrero={letrero} />}
       <L modo="base" t={t} letrero={letrero} />
       <g transform="translate(240 1880) scale(1 0.42)" opacity={0.13}><Texto x={0} y={0} t={MARCA} s={42} c={K} /></g>
-      {noche && <rect width={1080} height={1920} fill="#0B1530" opacity={0.45} />}
-      {clima === "lluvia" && <rect width={1080} height={1920} fill="#3A4654" opacity={0.25} />}
-      {clima === "atardecer" && <rect width={1080} height={1920} fill="#F28C28" opacity={0.12} />}
+      {atm ? (
+        <>
+          {/* niebla de lejanía: con un punto de fuga, lo lejano se junta alrededor de él; ahí se aclara hacia el horizonte */}
+          <defs>
+            <radialGradient id={`niebla-${clima}-${lugar}`} gradientUnits="userSpaceOnUse" cx={540} cy={HORIZONTE_EXT - 10} r={620} gradientTransform={`translate(540 ${HORIZONTE_EXT - 10}) scale(1 0.62) translate(-540 ${-(HORIZONTE_EXT - 10)})`}>
+              <stop offset={0} stopColor={ficha.niebla.color} stopOpacity={ficha.niebla.fuerza * (NIEBLA_LUGAR[lugar] ?? 1)} />
+              <stop offset={0.3} stopColor={ficha.niebla.color} stopOpacity={ficha.niebla.fuerza * 0.65 * (NIEBLA_LUGAR[lugar] ?? 1)} />
+              <stop offset={1} stopColor={ficha.niebla.color} stopOpacity={0} />
+            </radialGradient>
+          </defs>
+          <rect width={1080} height={1920} fill={`url(#niebla-${clima}-${lugar})`} />
+          {ficha.tinteEscena && <rect width={1080} height={1920} fill={ficha.tinteEscena.color} opacity={ficha.tinteEscena.opacidad} />}
+        </>
+      ) : (
+        <>
+          {noche && <rect width={1080} height={1920} fill="#0B1530" opacity={0.45} />}
+          {clima === "lluvia" && <rect width={1080} height={1920} fill="#3A4654" opacity={0.25} />}
+          {clima === "atardecer" && <rect width={1080} height={1920} fill="#F28C28" opacity={0.12} />}
+        </>
+      )}
       {noche && <L modo="luces" t={t} letrero={letrero} />}
     </g>
   );

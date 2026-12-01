@@ -1,5 +1,6 @@
 import React from "react";
 import { PALETA } from "../personajes";
+import { animacionViva } from "../animacion";
 
 export const clamp = (x: number, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 export const lerp = (a: number, b: number, p: number) => a + (b - a) * clamp(p);
@@ -10,7 +11,46 @@ export const resorte = (x: number) => { const c = clamp(x); return 1 - Math.cos(
 /** rebote de cabeza al hablar (pasar a <Personaje rebote>) */
 export const hablar = (frame: number, activo = true) => (activo ? Math.sin(frame / 2.6) * 3 + Math.sin(frame / 1.3) * 1.2 : 0);
 /** parpadeo natural; semilla distinta por personaje */
-export const parpadeo = (frame: number, semilla = 0) => ((frame + semilla * 37) % 96 < 3 ? 1 : 0);
+export const parpadeo = (frame: number, semilla = 0) =>
+  animacionViva() ? parpadeoVivo(frame, semilla) : (frame + semilla * 37) % 96 < 3 ? 1 : 0;
+
+const azar = (n: number) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const FORMA_PARPADEO = [0.55, 1, 1, 0.55];
+/** Parpadeo irregular: cada 0.5–2.3 s (15–69 cuadros), 4 cuadros medio-cerrado-cerrado-medio. Determinista por semilla. */
+export const parpadeoVivo = (frame: number, semilla = 0) => {
+  let t = Math.floor(azar(semilla + 0.5) * 40);
+  let k = 0;
+  while (t + 4 <= frame) {
+    t += 15 + Math.floor(azar(semilla * 13 + k) * 55);
+    k++;
+  }
+  const d = frame - t;
+  return d >= 0 && d < 4 ? FORMA_PARPADEO[d] : 0;
+};
+
+/**
+ * Cámara que respira (solo con la animación "viva"): acercamiento lento todo el tiempo, un empujón más rápido
+ * en las palabras clave (`enfasis`, cuadros) y se frena unos cuadros en cada golpe (`golpes`).
+ * Envuelve la escena completa: <CamaraViva frame={i} ...>{escena}</CamaraViva>
+ */
+export const escalaCamara = (frame: number, o: { enfasis?: number[]; golpes?: number[] } = {}) => {
+  const { enfasis = [], golpes = [] } = o;
+  // cuadros "con movimiento": se descuentan 8 cuadros desde cada golpe
+  let f = 0;
+  for (let k = 0; k < frame; k++) if (!golpes.some((g) => k >= g && k < g + 8)) f++;
+  const arranque = Math.min(1, f / 20);
+  let s = 1 + 0.0007 * f * arranque;
+  for (const e of enfasis) s += 0.035 * easeInOut((frame - e) / 26);
+  return Math.min(s, 1.14);
+};
+export const CamaraViva: React.FC<{ frame: number; enfasis?: number[]; golpes?: number[]; centro?: [number, number]; children: React.ReactNode }> = ({ frame, enfasis, golpes, centro = [540, 1150], children }) => {
+  if (!animacionViva()) return <>{children}</>;
+  const s = escalaCamara(frame, { enfasis, golpes });
+  const [cx, cy] = centro;
+  // deriva lateral muy lenta para que nunca se vea congelado
+  const dx = Math.sin(frame / 70) * 6;
+  return <g transform={`translate(${cx + dx} ${cy}) scale(${s}) translate(${-cx} ${-cy})`}>{children}</g>;
+};
 /** caminar de (x1) a (x2) entre f1 y f2: devuelve x y salto del paso */
 export const caminar = (frame: number, x1: number, x2: number, f1: number, f2: number) => {
   const p = (frame - f1) / (f2 - f1);

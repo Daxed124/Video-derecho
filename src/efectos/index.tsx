@@ -1,4 +1,5 @@
 import React from "react";
+import { animacionViva } from "../animacion";
 
 /* Efectos reutilizables para "hechos del caso". Todos reciben t = frames desde que empieza el efecto. */
 const K = "#111";
@@ -8,9 +9,18 @@ const resorte = (x: number) => { const c = clamp(x); return 1 - Math.cos(c * Mat
 
 /** Desplazamiento de sacudida: usar en <g transform={`translate(${sx} ${sy})`}> */
 export const sacudida = (t: number, fuerza = 14, dur = 10): [number, number] => {
+  if (animacionViva()) return sacudidaSeca(t, fuerza);
   if (t < 0 || t > dur) return [0, 0];
   const a = fuerza * (1 - t / dur);
   return [Math.sin(t * 2.7) * a, Math.cos(t * 3.3) * a * 0.6];
+};
+
+/** Sacudida seca: 7 cuadros, cambia de lado cada cuadro y se apaga (no bambolea). ~4 px con la fuerza 10–14 de siempre. */
+export const sacudidaSeca = (t: number, fuerza = 14, dur = 7): [number, number] => {
+  if (t < 0 || t >= dur) return [0, 0];
+  const a = fuerza * 0.38 * (1 - t / dur);
+  const lado = t % 2 === 0 ? 1 : -1;
+  return [lado * a, -lado * a * 0.55];
 };
 
 /** Estrella de impacto con onomatopeya (¡PUM!, ¡CRASH!) */

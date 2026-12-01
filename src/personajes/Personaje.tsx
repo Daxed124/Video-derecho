@@ -7,6 +7,8 @@ import { PeloAtras, PeloFrente, Barba, Gorra } from "./pelos";
 import { Ropa, Mochila, colorManga, esLarga } from "./ropa";
 import { ObjetoEnMano, EN_MANO } from "./accesorios";
 import { ELENCO } from "./elenco";
+import { EstiloPersonaje, FiltrosDibujado, idTinta, idLuna, inclinacionBase, CORRIMIENTO_CARA } from "./dibujado";
+import { ESTILO_PERSONAJE } from "./paleta";
 
 const K = "#111";
 
@@ -39,6 +41,8 @@ export interface PersonajeProps {
   peso?: number;
   /** respiración -1..1 (el torso sube y baja un poco) */
   aliento?: number;
+  /** "clasico" (el de siempre) o "dibujado" (contorno ciruela grueso-delgado, sombra en media luna, cabeza con inclinación). Por defecto, ESTILO_PERSONAJE de la paleta */
+  estilo?: EstiloPersonaje;
 }
 
 const Brazo: React.FC<{ hombro: Punto; codo: Punto; mano: Punto; color: string; grueso?: boolean }> = ({ hombro, codo, mano, color, grueso }) => {
@@ -69,7 +73,7 @@ const Mano: React.FC<{ p: Punto; tipo?: TipoMano; piel: string; dedo?: Punto }> 
 };
 
 export const Personaje: React.FC<PersonajeProps> = ({
-  quien, pose, cara, x = 0, y = 0, escala = 1, espejo = false, parpadeo = 0, rebote = 0, boca, sinObjeto = false, cabeza, marcha, aliento = 0, gesto, peso = 0,
+  quien, pose, cara, x = 0, y = 0, escala = 1, espejo = false, parpadeo = 0, rebote = 0, boca, sinObjeto = false, cabeza, marcha, aliento = 0, gesto, peso = 0, estilo = ESTILO_PERSONAJE,
 }) => {
   const f = typeof quien === "string" ? ELENCO[quien] : quien;
   if (!f) throw new Error(`Personaje no existe: ${quien}`);
@@ -97,13 +101,17 @@ export const Personaje: React.FC<PersonajeProps> = ({
   // aplastar/estirar: se comprime al apoyar el pie (cos² de la fase) y se estira en el paso
   const resp = 1 + aliento * 0.008 + (marcha ? (Math.abs(Math.sin(marcha.fase)) - 0.5) * 0.035 * mv : 0);
   const cuerpo = `translate(${peso * 5} ${bob}) rotate(${rotCuerpo + peso * 1.6} 0 170) translate(0 170) scale(1 ${resp}) translate(0 -170)`;
+  const dib = estilo === "dibujado";
   const cab = cabeza ?? {};
-  const cabezaT = `translate(${cab.dx ?? 0} ${rebote + (cab.dy ?? 0)}) rotate(${cab.rot ?? 0} 0 40)`;
+  const rotBase = dib ? inclinacionBase(f.id) : 0;
+  const cabezaT = `translate(${cab.dx ?? 0} ${rebote + (cab.dy ?? 0)}) rotate(${(cab.rot ?? 0) + rotBase} 0 40)`;
 
   return (
     <g transform={`translate(${x} ${y}) scale(${espejo ? -escala : escala} ${escala})`}>
       {/* sombra */}
       <ellipse cx={0} cy={258} rx={56 - (marcha ? Math.abs(Math.sin(marcha.fase)) * 4 * mv : 0)} ry={9} fill="#0000001A" />
+      {dib && <FiltrosDibujado espejo={espejo} />}
+      <g filter={dib ? `url(#${idTinta(espejo)})` : undefined}>
       {/* pelo trasero */}
       <g transform={`${cuerpo} ${cabezaT}`}>
         <PeloAtras estilo={f.pelo.estilo} color={f.pelo.color} />
@@ -128,14 +136,16 @@ export const Personaje: React.FC<PersonajeProps> = ({
       })}
       <g transform={cuerpo}>
       {/* torso */}
-      <Ropa tipo={f.ropa.tipo} color={f.ropa.color} detalle={f.ropa.detalle} />
+      <g filter={dib ? `url(#${idLuna(espejo)})` : undefined}>
+        <Ropa tipo={f.ropa.tipo} color={f.ropa.color} detalle={f.ropa.detalle} />
+      </g>
       {f.accesorios.includes("mochila") && <Mochila />}
       {/* brazos */}
       <Brazo hombro={HOMBRO_IZQ} codo={P.izq[0]} mano={P.izq[1]} color={manga} grueso={larga} />
       <Brazo hombro={HOMBRO_DER} codo={P.der[0]} mano={P.der[1]} color={manga} grueso={larga} />
       </g>
       {/* cabeza */}
-      <g transform={`${cuerpo} ${cabezaT}`}>
+      <g transform={`${cuerpo} ${cabezaT}`} filter={dib ? `url(#${idLuna(espejo)})` : undefined}>
         <circle cx={0} cy={0} r={38} fill={f.piel} stroke={K} strokeWidth={4} />
         {f.accesorios.includes("barba") && (
           <>
@@ -144,14 +154,17 @@ export const Personaje: React.FC<PersonajeProps> = ({
           </>
         )}
         {f.accesorios.includes("gorra") ? <Gorra color={f.ropa.color} /> : <PeloFrente estilo={f.pelo.estilo} color={f.pelo.color} />}
-        {f.lentes !== "ninguno" && <LentesSVG tipo={f.lentes} />}
-        <Cara cara={c} piel={f.piel} parpadeo={parpadeo} boca={boca} />
+        <g transform={dib ? `translate(${CORRIMIENTO_CARA} 0)` : undefined}>
+          {f.lentes !== "ninguno" && <LentesSVG tipo={f.lentes} />}
+          <Cara cara={c} piel={f.piel} parpadeo={parpadeo} boca={boca} />
+        </g>
       </g>
       <g transform={cuerpo}>
       {/* objeto y manos */}
       {objeto && <ObjetoEnMano tipo={objeto} mano={P.manoDer === "dedo" || P.manoDer === "palma" ? P.izq[1] : P.der[1]} />}
       <Mano p={P.izq[1]} tipo={P.manoIzq} piel={f.piel} />
       <Mano p={P.der[1]} tipo={P.manoDer} piel={f.piel} dedo={P.dedoDer} />
+      </g>
       </g>
     </g>
   );
