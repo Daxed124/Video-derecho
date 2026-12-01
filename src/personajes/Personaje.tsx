@@ -9,6 +9,7 @@ import { ObjetoEnMano, EN_MANO } from "./accesorios";
 import { ELENCO } from "./elenco";
 import { EstiloPersonaje, FiltrosDibujado, idTinta, idLuna, inclinacionBase, CORRIMIENTO_CARA } from "./dibujado";
 import { ESTILO_PERSONAJE } from "./paleta";
+import { LUZ_ESCENA, COLOR_SOMBRA_SOL } from "../luz";
 
 const K = "#111";
 
@@ -102,6 +103,7 @@ export const Personaje: React.FC<PersonajeProps> = ({
   const resp = 1 + aliento * 0.008 + (marcha ? (Math.abs(Math.sin(marcha.fase)) - 0.5) * 0.035 * mv : 0);
   const cuerpo = `translate(${peso * 5} ${bob}) rotate(${rotCuerpo + peso * 1.6} 0 170) translate(0 170) scale(1 ${resp}) translate(0 -170)`;
   const dib = estilo === "dibujado";
+  const sol = LUZ_ESCENA.sol;
   const cab = cabeza ?? {};
   const rotBase = dib ? inclinacionBase(f.id) : 0;
   const cabezaT = `translate(${cab.dx ?? 0} ${rebote + (cab.dy ?? 0)}) rotate(${(cab.rot ?? 0) + rotBase} 0 40)`;
@@ -110,6 +112,13 @@ export const Personaje: React.FC<PersonajeProps> = ({
     <g transform={`translate(${x} ${y}) scale(${espejo ? -escala : escala} ${escala})`}>
       {/* sombra */}
       <ellipse cx={0} cy={258} rx={56 - (marcha ? Math.abs(Math.sin(marcha.fase)) * 4 * mv : 0)} ry={9} fill="#0000001A" />
+      {/* sombra proyectada por el sol del exterior (si hay): de lado hacia la izquierda de la pantalla, o hacia la cámara a contraluz */}
+      {sol && (sol.tipo === "lateral" ? (
+        <ellipse cx={(espejo ? 1 : -1) * 150 * sol.largo} cy={259} rx={150 * sol.largo + 26} ry={11} fill={COLOR_SOMBRA_SOL} opacity={sol.opacidad} />
+      ) : (
+        // hacia la cámara: angosta en los pies y más ancha y tenue al alejarse
+        <path d={`M-20 256 Q0 250 20 256 L${34 + 6 * sol.largo} ${262 + 46 * sol.largo} Q0 ${276 + 52 * sol.largo} ${-34 - 6 * sol.largo} ${262 + 46 * sol.largo} Z`} fill={COLOR_SOMBRA_SOL} opacity={sol.opacidad * 0.65} />
+      ))}
       {dib && <FiltrosDibujado espejo={espejo} />}
       <g filter={dib ? `url(#${idTinta(espejo)})` : undefined}>
       {/* pelo trasero */}

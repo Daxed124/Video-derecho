@@ -2,6 +2,8 @@ import React from "react";
 import { K, SW, Texto, MARCA } from "./base";
 import type { Capa } from "./interiores";
 import { FICHAS_CLIMA, ATMOSFERA, NIEBLA_LUGAR } from "./clima";
+import { SombrasSol, LuzSol, Proyectores } from "./sol";
+import { fijarSol } from "../luz";
 
 export type Lugar = "colonia" | "comercial" | "parque" | "juzgado" | "cruce";
 export type Clima = "dia" | "atardecer" | "noche" | "lluvia";
@@ -476,9 +478,11 @@ const Suelo: React.FC<{ lugar: Lugar; clima: Clima }> = ({ lugar, clima }) => {
 };
 
 /* ---------- lugares ---------- */
+const COLONIA_DER: [number, number, number, string][] = [[3, 4.6, 1700, "#C9A0DC"], [4.6, 7, 2200, "#F5F0E6"], [7, 12, 1600, "#7FB7A4"], [12, 40, 2000, "#E57A5A"]];
+const COLONIA_POSTES = [12, 6, 3];
 const Colonia: React.FC<{ modo: Modo }> = ({ modo }) => {
   const izq: [number, number, number, string][] = [[0.6, 1.5, 2100, "#E57A5A"], [1.5, 2.3, 1500, "#F2C14E"], [2.3, 3.4, 2300, "#7FB7A4"], [3.4, 5, 1600, "#C9A0DC"], [5, 8, 2000, "#8EC1E6"], [8, 14, 1500, "#F2C14E"], [14, 40, 1800, "#E57A5A"]];
-  const der: [number, number, number, string][] = [[3, 4.6, 1700, "#C9A0DC"], [4.6, 7, 2200, "#F5F0E6"], [7, 12, 1600, "#7FB7A4"], [12, 40, 2000, "#E57A5A"]];
+  const der = COLONIA_DER;
   return (
     <g>
       {modo === "base" && <Q p={frontal(-700, 2100, 40, 0, 1800)} fill="#B4BCC4" sw={2} />}
@@ -488,11 +492,12 @@ const Colonia: React.FC<{ modo: Modo }> = ({ modo }) => {
         const tops = [3, 6, 12, 24].map((z) => P(230, z, 3300));
         return <polyline points={pts(tops)} fill="none" stroke={K} strokeWidth={3} />;
       })()}
-      {[12, 6, 3].map((z) => <Poste key={z} X={230} z={z} modo={modo} calle={1} />)}
+      {COLONIA_POSTES.map((z) => <Poste key={z} X={230} z={z} modo={modo} calle={1} />)}
     </g>
   );
 };
 
+const COMERCIAL_DER: [number, number, number, string][] = [[3, 5, 2400, "#CFD8DC"], [5, 9, 2000, "#E8D9C0"], [9, 40, 2600, "#D9C7A8"]];
 const Comercial: React.FC<{ modo: Modo }> = ({ modo }) => {
   const tiendas: [number, number, number, string, string, string][] = [
     [0.6, 1.35, 2300, "#D9C7A8", "", "#7E57C2"], [1.35, 2.5, 2300, "#E8D9C0", "FARMACIA", "#43A047"], [2.5, 3.7, 2000, "#F5F0E6", "ABARROTES", "#E53935"],
@@ -501,7 +506,7 @@ const Comercial: React.FC<{ modo: Modo }> = ({ modo }) => {
   return (
     <g>
       {modo === "base" && <Q p={frontal(-700, 2100, 40, 0, 2000)} fill="#B4BCC4" sw={2} />}
-      {[[3, 5, 2400, "#CFD8DC"], [5, 9, 2000, "#E8D9C0"], [9, 40, 2600, "#D9C7A8"]].reverse().map(([z1, z2, h, c], i) =>
+      {COMERCIAL_DER.slice().reverse().map(([z1, z2, h, c], i) =>
         <Edificio key={`d${i}`} X={2100} z1={z1 as number} z2={z2 as number} h={h as number} color={c as string} i={i + 4} modo={modo} tipo="oficina" />)}
       {tiendas.slice().reverse().map(([z1, z2, h, c, nombre, col], i) => (
         <g key={i}>
@@ -571,16 +576,18 @@ const Banca: React.FC<{ X: number; z1: number; z2: number; lado?: -1 | 1 }> = ({
   );
 };
 
+const PARQUE_ARBOLES: [number, number][] = [[-1500, 14], [1900, 12], [-1000, 10], [1300, 9], [-1300, 7], [1700, 6], [-1600, 3.6], [1900, 3.2], [-1700, 1.9]];
+const PARQUE_POSTES: [number, number][] = [[-850, 10], [1100, 4.5], [-850, 2]];
 const Parque: React.FC<{ modo: Modo; t?: number }> = ({ modo, t = 0 }) => (
   <g>
     {modo === "base" && <>
       <Q p={frontal(-3000, 4000, 40, 0, 900)} fill="#5D8F4F" sw={2} />
       <Flores />
-      {[[-1500, 14], [1900, 12], [-1000, 10], [1300, 9], [-1300, 7], [1700, 6], [-1600, 3.6], [1900, 3.2], [-1700, 1.9]].map(([X, z], i) => <Arbol key={i} X={X} z={z} t={t} c={i % 2 ? "#5DAE55" : "#4E9A4A"} />)}
+      {PARQUE_ARBOLES.map(([X, z], i) => <Arbol key={i} X={X} z={z} t={t} c={i % 2 ? "#5DAE55" : "#4E9A4A"} />)}
       <Banca X={-760} z1={2.6} z2={3.4} lado={-1} />
       <Banca X={960} z1={2.8} z2={3.6} lado={1} />
     </>}
-    {[10, 4.5, 2].map((z, i) => <Poste key={z} X={i % 2 ? 1100 : -850} z={z} h={2900} calle={i % 2 ? -1 : 1} modo={modo} />)}
+    {PARQUE_POSTES.map(([X, z], i) => <Poste key={z} X={X} z={z} h={2900} calle={i % 2 ? -1 : 1} modo={modo} />)}
   </g>
 );
 
@@ -782,10 +789,11 @@ const Semaforo: React.FC<{ X: number; z: number; hasta: number; modo: Modo }> = 
   );
 };
 
+const CRUCE_DER: [number, number, number, string][] = [[3.4, 7, 2100, "#C9A0DC"], [7, 40, 2500, "#B4BCC4"]];
 const Cruce: React.FC<{ modo: Modo; sinCarro?: boolean }> = ({ modo, sinCarro }) => {
   const z1 = 2.4, z2 = 3.4; // calle transversal
   const izq: [number, number, number, string][] = [[0.6, z1, 2300, "#B5533C"], [z2, 6, 2000, "#7FB7A4"], [6, 40, 2200, "#E8D9C0"]];
-  const der: [number, number, number, string][] = [[z2, 7, 2100, "#C9A0DC"], [7, 40, 2500, "#B4BCC4"]];
+  const der = CRUCE_DER;
   return (
     <g>
       {modo === "base" && <>
@@ -802,6 +810,16 @@ const Cruce: React.FC<{ modo: Modo; sinCarro?: boolean }> = ({ modo, sinCarro })
       <CarroAtras X={1050} z={1.6} color="#F2C14E" luces={modo === "luces"} />
     </g>
   );
+};
+
+/** Qué proyecta sombra en cada lugar (sol y sombra). Sale de los mismos datos con que se dibuja el lugar. */
+const sinColor = (a: [number, number, number, string][]) => a.map(([z1, z2, h]) => [z1, z2, h] as [number, number, number]);
+const PROYECTORES: Record<Lugar, Proyectores> = {
+  colonia: { casasDer: { X: 2100, tramos: sinColor(COLONIA_DER) }, postes: COLONIA_POSTES.map((z) => [230, z, 3300]) },
+  comercial: { casasDer: { X: 2100, tramos: sinColor(COMERCIAL_DER) } },
+  parque: { postes: PARQUE_POSTES.map(([X, z]) => [X, z, 2900]), arboles: PARQUE_ARBOLES.map(([X, z]) => [X, z, 1900]) },
+  juzgado: { postes: [[-1150, 3.0, 1500], [2230, 3.0, 1500]] },
+  cruce: { casasDer: { X: 2100, tramos: sinColor(CRUCE_DER) }, postes: [[190, 2.3, 1250]] },
 };
 
 const LUGARES: Record<Lugar, React.FC<{ modo: Modo; t?: number; letrero?: string }>> = { colonia: Colonia, comercial: Comercial, parque: Parque, juzgado: Juzgado, cruce: Cruce };
@@ -860,6 +878,8 @@ export const Exterior: React.FC<{ lugar: Lugar; clima: Clima; capa: Capa; t?: nu
   const ficha = FICHAS_CLIMA[clima];
   const atm = ATMOSFERA.activa;
   SOMBRA_ACTUAL = atm ? ficha.sombra : null;
+  const sol = atm ? ficha.sol : undefined;
+  if (capa === "fondo") fijarSol(sol ? { tipo: sol.tipo, largo: sol.largo, opacidad: sol.sombra } : null);
   if (capa === "medio") return null;
   if (capa === "frente") {
     return (
@@ -877,6 +897,7 @@ export const Exterior: React.FC<{ lugar: Lugar; clima: Clima; capa: Capa; t?: nu
             return <line key={i} x1={x} y1={y} x2={x - 16} y2={y + 56} stroke="#E3EBF3" strokeWidth={4} strokeLinecap="round" opacity={0.7} />;
           })}
         </>}
+        {sol && <LuzSol sol={sol} t={t} id={`luz-${lugar}-${clima}`} />}
       </g>
     );
   }
@@ -887,6 +908,7 @@ export const Exterior: React.FC<{ lugar: Lugar; clima: Clima; capa: Capa; t?: nu
       <Suelo lugar={lugar} clima={clima} />
       {atm && clima === "lluvia" && <PisoMojado lugar={lugar} clima={clima} t={t} letrero={letrero} />}
       <L modo="base" t={t} letrero={letrero} />
+      {sol && <SombrasSol sol={sol} P={P} proy={PROYECTORES[lugar]} t={t} id={`sol-${lugar}-${clima}`} />}
       <g transform="translate(240 1880) scale(1 0.42)" opacity={0.13}><Texto x={0} y={0} t={MARCA} s={42} c={K} /></g>
       {atm ? (
         <>

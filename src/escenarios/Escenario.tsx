@@ -1,6 +1,7 @@
 import React from "react";
 import { Sala, Despacho, Aula, Fiscalia, Neutro, Capa } from "./interiores";
 import { Exterior, Lugar, Clima } from "./exteriores";
+import { fijarSol } from "../luz";
 
 export type TipoEscenario = "sala" | "despacho" | "aula" | "fiscalia" | "neutro" | "exterior";
 export type { Capa, Lugar, Clima };
@@ -22,6 +23,8 @@ export interface EscenarioProps {
 }
 
 export const Escenario: React.FC<EscenarioProps> = ({ tipo, capa = "fondo", lugar = "colonia", clima = "dia", t = 0, pantalla, tiza, letrero }) => {
+  // interiores: sin sol (los personajes no proyectan sombra larga). El exterior fija su propio sol.
+  if (tipo !== "exterior" && capa === "fondo") fijarSol(null);
   switch (tipo) {
     case "sala": return <Sala capa={capa} />;
     case "despacho": return <Despacho capa={capa} />;

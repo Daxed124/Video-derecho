@@ -3,6 +3,7 @@
 // Valores guiados por un estudio de shorts animados: cielo fuerte arriba y pálido en el horizonte,
 // lo lejano se aclara hacia el color del horizonte, sombras azul-violeta (nunca grises ni cafés).
 import type { Clima } from "./exteriores";
+import type { FichaSol } from "./sol";
 
 export interface FichaClima {
   /** colores del cielo de ARRIBA hacia el HORIZONTE, repartidos parejo */
@@ -15,6 +16,8 @@ export interface FichaClima {
   tinteEscena?: { color: string; opacidad: number };
   /** velo sobre los personajes (capa de frente) para que reciban la luz del lugar */
   tintePersonajes?: { color: string; opacidad: number };
+  /** sol y sombra (solo día y atardecer): de dónde viene, qué tan largas son las sombras, luz cálida, rayos, nubes */
+  sol?: FichaSol;
 }
 
 export const FICHAS_CLIMA: Record<Clima, FichaClima> = {
@@ -22,6 +25,7 @@ export const FICHAS_CLIMA: Record<Clima, FichaClima> = {
     cielo: ["#4F8CDB", "#6A9FE0", "#9CBFEA", "#C4DAF0"],
     niebla: { color: "#D3E2F0", fuerza: 0.5 },
     sombra: "#2E3566",
+    sol: { tipo: "lateral", x: 900, y: 130, largo: 0.72, sombra: 0.3, calido: "#FFB36B", calidoOpacidad: 0.16, rayos: 0.18, nubes: true },
   },
   atardecer: {
     cielo: ["#8A6F8A", "#C4848E", "#E8967C", "#F7AE78", "#FFD08A"],
@@ -29,6 +33,7 @@ export const FICHAS_CLIMA: Record<Clima, FichaClima> = {
     sombra: "#4A2E6B",
     tinteEscena: { color: "#F28C28", opacidad: 0.1 },
     tintePersonajes: { color: "#F28C28", opacidad: 0.08 },
+    sol: { tipo: "contraluz", x: 540, y: 900, largo: 1.6, sombra: 0.32, calido: "#FF9A4D", calidoOpacidad: 0.3, rayos: 0.2, nubes: false },
   },
   noche: {
     cielo: ["#0F1830", "#1A2747", "#26375C", "#34486F"],
@@ -46,7 +51,7 @@ export const FICHAS_CLIMA: Record<Clima, FichaClima> = {
   },
 };
 
-/** Atmósfera nueva (cielo degradado, niebla de lejanía, sombras de color). false = como antes. Cambiar aquí cambia todos los videos. */
+/** Atmósfera nueva (cielo degradado, niebla de lejanía, sombras de color, sol y sombra). false = como antes. Cambiar aquí cambia todos los videos. */
 export const ATMOSFERA = { activa: true };
 export const usarAtmosfera = (activa: boolean) => {
   ATMOSFERA.activa = activa;

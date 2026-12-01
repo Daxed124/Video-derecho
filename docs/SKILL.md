@@ -156,8 +156,8 @@ En la narración, los artículos van en palabras ("artículo quince"); en pantal
 
 - **Personajes "dibujado"** (`ESTILO_PERSONAJE` en `src/personajes/paleta.ts`): contorno ciruela grueso-delgado, sombra suave en media luna, cabeza con leve inclinación. Por escena: `<Personaje estilo="clasico" />`.
 - **Animación "viva"** (`ANIMACION` en `src/animacion.ts`): cámara que respira (acercamiento lento, se frena en golpes), sacudida seca de 7 cuadros, parpadeo irregular de 4 cuadros. En el guion, `"enfasis": [cuadros]` da un empujón de cámara en las palabras clave. El texto grande va fuera de la cámara.
-- **Atmósfera de clima** (`ATMOSFERA` y `FICHAS_CLIMA` en `src/escenarios/clima.ts`): cielo degradado, niebla de lejanía hacia el punto de fuga, sombras de color, tintes por clima y piso mojado con reflejos en lluvia. Todo color de clima se cambia en la ficha, no en los lugares.
-- Hojas de comparación: `scripts/hoja-estilo.tsx`, `scripts/hoja-clima.tsx` (resultado en `salida/prueba-*.png`).
+- **Atmósfera de clima** (`ATMOSFERA` y `FICHAS_CLIMA` en `src/escenarios/clima.ts`): cielo degradado, niebla de lejanía hacia el punto de fuga, sombras de color, tintes por clima piso mojado con reflejos en lluvia y **sol y sombra** (día: sol de lado, las casas, postes y árboles proyectan sombra, sombras de nubes que cruzan; atardecer: contraluz con sombras hacia la cámara y rayos en abanico; en ambos, luz cálida, rayos que respiran y polvo en la luz; los personajes proyectan su sombra). Todo color de clima y el sol se cambian en la ficha, no en los lugares. Qué proyecta sombra en cada lugar está en `PROYECTORES` (`exteriores.tsx`); al agregar un lugar, agrégalo ahí.
+- Hojas de comparación: `scripts/hoja-estilo.tsx`, `scripts/hoja-clima.tsx`, `scripts/hoja-sol.tsx` (resultado en `salida/prueba-*.png`).
 
 ## 6. Piezas (solo si ninguna plantilla sirve)
 
