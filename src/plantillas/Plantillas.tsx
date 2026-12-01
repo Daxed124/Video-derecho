@@ -11,7 +11,9 @@ import { lerp, easeOut, easeInOut, vida, vidaCamina, cabezaViva, caminata, respi
  * y luego los personajes quedan "vivos" (parpadeo, rebote al hablar, ambiente animado).
  */
 
-type Base = { frame: number; texto?: string; tipo?: TipoTexto; textoDesde?: number };
+type Base = { frame: number; texto?: string; tipo?: TipoTexto; textoDesde?: number; pista?: number[][] };
+/** boca + vida de quien narra, sincronizadas con la pista de visemas (si la hay). */
+const hablaCon = (i: number, pista?: number[][], semilla = 0) => ({ boca: pista ? bocaEnCuadro(pista, i) : undefined, ...vida(i, { semilla, pista }) });
 const Txt: React.FC<Base> = ({ frame, texto, tipo, textoDesde = 0 }) => texto ? <TextoPrincipal frame={frame - textoDesde} texto={texto} tipo={tipo} /> : null;
 
 /* ---------- HECHOS ---------- */
@@ -113,10 +115,10 @@ export const PlantillaDano: React.FC<Base & { clima?: Clima; quien?: string; rom
 
 /** Exterior genérico con 1–3 personajes que hablan/reaccionan (cualquier lugar y clima). */
 export const PlantillaExterior: React.FC<Base & { lugar?: Lugar; clima?: Clima; letrero?: string; personajes: { quien: string; x: number; yPie: number; pose?: NombrePose; cara?: NombreCara; espejo?: boolean; habla?: boolean }[] }> = ({
-  frame: i, lugar = "colonia", clima = "dia", letrero, personajes, ...b }) => (
+  frame: i, lugar = "colonia", clima = "dia", letrero, personajes, pista, ...b }) => (
   <g>
     <Escenario tipo="exterior" lugar={lugar} clima={clima} t={i} letrero={letrero} />
-    {personajes.map((p, k) => <Personaje key={k} quien={p.quien} {...enCalle(p.x, p.yPie)} pose={p.pose} cara={p.cara} espejo={p.espejo} {...vida(i, { activo: !!p.habla, semilla: k })} parpadeo={parpadeo(i, k)} />)}
+    {personajes.map((p, k) => <Personaje key={k} quien={p.quien} {...enCalle(p.x, p.yPie)} pose={p.pose} cara={p.cara} espejo={p.espejo} boca={p.habla && pista ? bocaEnCuadro(pista, i) : undefined} {...vida(i, { activo: !!p.habla, semilla: k, pista: p.habla ? pista : undefined })} parpadeo={parpadeo(i, k)} />)}
     <Escenario tipo="exterior" lugar={lugar} clima={clima} capa="frente" t={i} />
     <Txt frame={i} {...b} />
   </g>
@@ -126,7 +128,7 @@ export const PlantillaExterior: React.FC<Base & { lugar?: Lugar; clima?: Clima; 
 
 /** Clase en el aula (auditorio): Lex en la tarima, estudiante pregunta. */
 export const PlantillaClase: React.FC<Base & { habla?: "lex" | "estudiante"; pantalla?: string; tiza?: number; lexCamina?: boolean; poseLex?: NombrePose; caraLex?: NombreCara; caraEst?: NombreCara; manoArriba?: boolean; pistaLex?: number[][]; pistaEst?: number[][] }> = ({
-  frame: i, pistaLex, pistaEst, habla = "lex", pantalla, tiza, lexCamina = false, poseLex = "explicando", caraLex = "feliz", caraEst = "cuestionador", manoArriba, ...b }) => {
+  frame: i, pista: _p, pistaLex, pistaEst, habla = "lex", pantalla, tiza, lexCamina = false, poseLex = "explicando", caraLex = "feliz", caraEst = "cuestionador", manoArriba, ...b }) => {
   const DUR = 40; // cuadros que tarda en llegar a la tarima
   const c = lexCamina ? caminata(i, -150, 150, 6, DUR) : null;
   const lexPose = mezclarPose(POSES.parado, POSES[poseLex], easeInOut((i - (lexCamina ? 6 + DUR - 6 : 2)) / 10));
@@ -149,7 +151,7 @@ export const PlantillaClase: React.FC<Base & { habla?: "lex" | "estudiante"; pan
 
 /** Lex explica en el despacho o en neutro, con texto, cita opcional y "dato pro". */
 export const PlantillaExplicacion: React.FC<Base & { escenario?: "despacho" | "neutro"; pose?: NombrePose; cara?: NombreCara; cita?: { texto: string; referencia: string }; datoPro?: boolean; acompanante?: { quien: string; cara?: NombreCara } }> = ({
-  frame: i, escenario = "despacho", pose = "explicando", cara = "feliz", cita, datoPro, acompanante, ...b }) => {
+  frame: i, escenario = "despacho", pose = "explicando", cara = "feliz", cita, datoPro, acompanante, pista, ...b }) => {
   const lexPose = mezclarPose(POSES.parado, POSES[pose], (i - 2) / 6);
   const entrada = resorte(i / 10);
   if (escenario === "neutro") {
@@ -157,7 +159,7 @@ export const PlantillaExplicacion: React.FC<Base & { escenario?: "despacho" | "n
       <g>
         <Escenario tipo="neutro" />
         <g transform={`translate(${(1 - entrada) * -300} 0)`}>
-          <Personaje quien="lex" x={260} y={1380 - 252 * 1.7} escala={1.7} pose={lexPose} cara={cara} sinObjeto {...vida(i, { semilla: 0 })} parpadeo={parpadeo(i)} />
+          <Personaje quien="lex" x={260} y={1380 - 252 * 1.7} escala={1.7} pose={lexPose} cara={cara} sinObjeto {...hablaCon(i, pista)} parpadeo={parpadeo(i)} />
         </g>
         {datoPro && <DatoPro frame={i - 4} />}
         {cita && <TarjetaCita frame={i - 6} texto={cita.texto} referencia={cita.referencia} y={datoPro ? 640 : 560} />}
@@ -168,7 +170,7 @@ export const PlantillaExplicacion: React.FC<Base & { escenario?: "despacho" | "n
   return (
     <g>
       <Escenario tipo="despacho" t={i} />
-      <Personaje quien="lex" {...enMundo(0, 1.85)} pose={lexPose} cara={cara} sinObjeto {...vida(i, { semilla: 0 })} parpadeo={parpadeo(i)} />
+      <Personaje quien="lex" {...enMundo(0, 1.85)} pose={lexPose} cara={cara} sinObjeto {...hablaCon(i, pista)} parpadeo={parpadeo(i)} />
       <Escenario tipo="despacho" capa="medio" t={i} />
       <Escenario tipo="despacho" capa="frente" t={i} />
       {acompanante && <Personaje quien={acompanante.quien} {...enMundo(-650, 1.3)} espejo cara={acompanante.cara ?? "pensativo"} parpadeo={parpadeo(i, 5)} />}
@@ -182,7 +184,7 @@ export const PlantillaExplicacion: React.FC<Base & { escenario?: "despacho" | "n
 /** Requisitos como piezas que encajan en una columna. `activo` = cuántas piezas ya están; la última entra animada.
  *  `falta` = índice de la pieza que sale y deja el hueco rojo parpadeando. `completo` = brillo verde. */
 export const PlantillaRequisitos: React.FC<Base & { requisitos: string[]; activo: number; falta?: number; completo?: boolean; pose?: NombrePose; cara?: NombreCara }> = ({
-  frame: i, requisitos, activo, falta, completo, pose = "explicando", cara = "enfocado", ...b }) => {
+  frame: i, requisitos, activo, falta, completo, pose = "explicando", cara = "enfocado", pista, ...b }) => {
   const n = requisitos.length;
   const alto = 130, gap = 18, x = 520, w = 500;
   const y0 = 1360 - n * (alto + gap);
@@ -190,7 +192,7 @@ export const PlantillaRequisitos: React.FC<Base & { requisitos: string[]; activo
   return (
     <g transform={`translate(${sx} ${sy})`}>
       <Escenario tipo="neutro" />
-      <Personaje quien="lex" x={250} y={1380 - 252 * 1.5} escala={1.5} pose={mezclarPose(POSES.parado, POSES[pose], i / 6)} cara={cara} sinObjeto {...vida(i, { semilla: 0 })} parpadeo={parpadeo(i)} />
+      <Personaje quien="lex" x={250} y={1380 - 252 * 1.5} escala={1.5} pose={mezclarPose(POSES.parado, POSES[pose], i / 6)} cara={cara} sinObjeto {...hablaCon(i, pista)} parpadeo={parpadeo(i)} />
       {requisitos.map((r, k) => {
         const y = y0 + k * (alto + gap);
         const hueco = <rect key={`h${k}`} x={x} y={y} width={w} height={alto} rx={16} fill="none" stroke="#B9B09A" strokeWidth={5} strokeDasharray="16 12" />;
@@ -221,7 +223,7 @@ export const PlantillaRequisitos: React.FC<Base & { requisitos: string[]; activo
 /** Comparación lado a lado: dos columnas (A vs B) y filas que entran una por una.
  *  `filas[{pregunta, a, b}]`; `en` = frame en que entra cada fila (por defecto cada 40 f). Lex abajo al centro. */
 export const PlantillaComparacion: React.FC<Base & { a: string; b: string; colorA?: string; colorB?: string; filas: { pregunta: string; a: string; b: string }[]; en?: number[]; cara?: NombreCara }> = ({
-  frame: i, a, b: bTit, colorA = "#E53935", colorB = "#F28C28", filas, en, cara = "enfocado", ...b }) => {
+  frame: i, a, b: bTit, colorA = "#E53935", colorB = "#F28C28", filas, en, cara = "enfocado", pista, ...b }) => {
   const xA = 70, xB = 570, w = 440, yH = 420, alto = 110;
   const celda = (x: number, y: number, t: string, c: string, k: number) => (
     <g transform={`translate(${x + w / 2} ${y + alto / 2}) scale(${k}) translate(${-(x + w / 2)} ${-(y + alto / 2)})`}>
@@ -232,7 +234,7 @@ export const PlantillaComparacion: React.FC<Base & { a: string; b: string; color
   return (
     <g>
       <Escenario tipo="neutro" />
-      <Personaje quien="lex" x={540} y={1640 - 252 * 1.05} escala={1.05} pose={mezclarPose(POSES.parado, POSES.explicando, i / 6)} cara={cara} sinObjeto {...vida(i, { semilla: 0 })} parpadeo={parpadeo(i)} />
+      <Personaje quien="lex" x={540} y={1640 - 252 * 1.05} escala={1.05} pose={mezclarPose(POSES.parado, POSES.explicando, i / 6)} cara={cara} sinObjeto {...hablaCon(i, pista)} parpadeo={parpadeo(i)} />
       {celda(xA, yH, a, colorA, resorte(i / 10))}
       {celda(xB, yH, bTit, colorB, resorte((i - 3) / 10))}
       <text x={540} y={yH + 75} textAnchor="middle" fontFamily="'Lilita One', Arial Black, Arial" fontSize={56} fill="#111" opacity={clamp(i / 8)}>vs</text>

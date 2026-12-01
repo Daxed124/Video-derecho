@@ -1,5 +1,5 @@
 import React from "react";
-import { K, SW, P3, Caja, Cuarto3D, LamparaTecho, muro, frente, plano, pts, Balanza, Texto, Reloj } from "./base";
+import { K, SW, P3, Caja, Cuarto3D, LamparaTecho, muro, frente, plano, pts, Balanza, Texto, Reloj, MARCA } from "./base";
 
 /**
  * Capas (en este orden):
@@ -113,6 +113,7 @@ export const Sala: React.FC<{ capa: Capa }> = ({ capa }) => {
       <Caja X1={-880} X2={880} z1={1.95} z2={2.12} h2={700} frenteC="#7A4E2A" tapaC="#5A3A20" ladoC="#5A3A20">
         <Q p={frente(-820, 820, 1.948, 60, 640)} fill="none" sw={3} />
         <Placa X={0} z={1.95} h={420} t="JUEZ" c="#E0B43A" ancho={200} />
+        <TextoEn X={-520} z={1.946} h={600} t={MARCA} s={46} c="#6A4426" />
       </Caja>
       <Microfono X={-650} z={2.05} h={700} corto />
       <Pila X={420} z={2.0} h={700} n={3} />
@@ -171,6 +172,7 @@ export const Despacho: React.FC<{ capa: Capa }> = ({ capa }) => {
     <g>
       <Caja X1={-700} X2={700} z1={1.5} z2={1.72} h2={270} frenteC="#7A4E2A" tapaC="#5A3A20" ladoC="#5A3A20">
         <Q p={frente(-640, -60, 1.499, 30, 240)} fill="none" sw={3} />
+        <TextoEn X={-350} z={1.498} h={115} t={MARCA} s={44} c="#6A4426" />
         <Q p={frente(60, 640, 1.499, 30, 240)} fill="none" sw={3} />
       </Caja>
       <Q p={plano(-460, -200, 1.55, 1.65, 272)} fill="#F5F0E6" sw={2} />
@@ -256,6 +258,7 @@ export const Aula: React.FC<{ capa: Capa; t?: number; pantalla?: string; tiza?: 
           return <Linea key={h} a={P3(-900, ZA - 0.01, h)} b={P3(fin, ZA - 0.01, h)} c="#EDEDE4" w={i === 0 ? 7 : 5} />;
         })}
         <Q p={frente(-960, -130, ZA - 0.012, 990, 1020)} fill="#7A4E2A" sw={2} />
+        <TextoEn X={-330} z={ZA - 0.011} h={1065} t={MARCA} s={44} c="#8FAE9C" />
         {/* pantalla de proyección */}
         <Linea a={P3(60, ZA - 0.01, 1990)} b={P3(1040, ZA - 0.01, 1990)} w={8} />
         <Q p={frente(90, 1000, ZA - 0.011, 1050, 1970)} fill="#FFFFFF" sw={SW} />
@@ -299,6 +302,7 @@ export const Fiscalia: React.FC<{ capa: Capa }> = ({ capa }) => {
       <polyline points={pts([P3(-900, ZF - 0.014, 680), P3(-680, ZF - 0.014, 720), P3(-800, ZF - 0.014, 880), P3(-460, ZF - 0.014, 860)])} fill="none" stroke="#E53935" strokeWidth={4} />
       <Q p={frente(100, 900, ZF - 0.01, 430, 930)} fill="#F2E9D0" sw={SW} />
       {Array.from({ length: 10 }).map((_, i) => <Linea key={i} a={P3(100, ZF - 0.012, 460 + i * 48)} b={P3(900, ZF - 0.012, 460 + i * 48)} c="#B9B09A" w={5} />)}
+      <TextoEn X={640} z={ZF - 0.013} h={890} t={MARCA} s={70} c="#A89A78" />
       {[[1050, 1490], [-1490, -1100]].map(([a, b], k) => (
         <g key={k}>
           <Caja X1={a} X2={b} z1={k ? 2.2 : 2.55} z2={(k ? 2.2 : 2.55) + 0.4} h2={850} frenteC="#9AA3AD" tapaC="#B4BCC4" ladoC="#8A929B" />
@@ -338,5 +342,6 @@ export const Neutro: React.FC<{ capa: Capa }> = ({ capa }) =>
     <g>
       <rect width={1080} height={1920} fill="#F7EFE3" />
       <rect x={0} y={1380} width={1080} height={540} fill="#EFE3D0" />
+      <Texto x={540} y={1560} t={MARCA} s={30} c="#E2D3BA" />
     </g>
   ) : null;

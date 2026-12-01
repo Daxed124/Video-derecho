@@ -1,5 +1,5 @@
 import React from "react";
-import { K, SW, Texto } from "./base";
+import { K, SW, Texto, MARCA } from "./base";
 import type { Capa } from "./interiores";
 
 export type Lugar = "colonia" | "comercial" | "parque" | "juzgado" | "cruce";
@@ -817,6 +817,7 @@ export const Exterior: React.FC<{ lugar: Lugar; clima: Clima; capa: Capa; t?: nu
       {(clima === "dia" || clima === "atardecer") && <Pajaros t={t} />}
       <Suelo lugar={lugar} clima={clima} />
       <L modo="base" t={t} letrero={letrero} />
+      <g transform="translate(240 1880) scale(1 0.42)" opacity={0.13}><Texto x={0} y={0} t={MARCA} s={42} c={K} /></g>
       {noche && <rect width={1080} height={1920} fill="#0B1530" opacity={0.45} />}
       {clima === "lluvia" && <rect width={1080} height={1920} fill="#3A4654" opacity={0.25} />}
       {clima === "atardecer" && <rect width={1080} height={1920} fill="#F28C28" opacity={0.12} />}

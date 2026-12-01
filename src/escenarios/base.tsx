@@ -124,6 +124,10 @@ export const Balanza: React.FC<{ x: number; y: number; s?: number; color?: strin
   </g>
 );
 
+/** Firma escondida en los escenarios (easter egg): escritorio, estrado, pizarrón, piso, banqueta.
+ *  Discreta a propósito: sirve para reconocer los videos si alguien los resube. */
+export const MARCA = "@entiendetuderecho";
+
 export const Texto: React.FC<{ x: number; y: number; t: string; s?: number; c?: string }> = ({ x, y, t, s = 30, c = K }) => (
   <text x={x} y={y} textAnchor="middle" fontFamily="Arial, Helvetica, sans-serif" fontWeight={800} fontSize={s} fill={c}>{t}</text>
 );

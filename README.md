@@ -173,6 +173,10 @@ npx remotion render VideoDerecho out/video.mp4 --codec=h264
 ```
 `remotion/VideoDerecho.tsx` une escenas con barrido de entrada, audio por escena, música opcional y el aviso legal.
 
+**Boca sincronizada:** con los mp3 listos, `python voces-kit/visemas.py guion.json public/audio` → `src/visemas.json` (obligatorio: si no hay audio, déjalo con `{}`). `Root.tsx` lo lee y el compositor le pasa a cada escena su pista: en `clase` mueve la boca de quien habla; en `explicacion`, `requisitos` y `comparacion`, la de Lex; en `exterior`, la del personaje con `habla: true`. Cabeza y manos también siguen la voz.
+
+**Firma escondida:** `MARCA` en `src/escenarios/base.tsx` (`@entiendetuderecho`) va discreta dentro de los escenarios: frente del escritorio del despacho, estrado de la sala, gis en el pizarrón del aula, pizarrón de la fiscalía, piso del neutro y esténcil en la banqueta de los exteriores. Sirve para reconocer los videos si alguien los resube.
+
 Demos: `salida/demo-plantillas.gif` (mini video hecho solo con plantillas), `salida/demo-parque.gif` (parque vivo de día, noche y lluvia).
 
 
