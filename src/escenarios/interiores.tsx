@@ -398,90 +398,153 @@ export const Aula: React.FC<{ capa: Capa; t?: number; pantalla?: string; tiza?: 
 /* ===================== FISCALÍA ===================== */
 // MP detrás del escritorio: enMundo(380, 1.95) · víctima/visitante: enMundo(-480, 1.55) · policía: enMundo(-300, 2.5)
 const ZF = 3.0, HF = 1350;
-export const Fiscalia: React.FC<{ capa: Capa }> = ({ capa }) => {
-  if (capa === "fondo") return (
-    <g>
-      <Cuarto3D zf={ZF} H={HF} pared="#CFD8DC" lados="#BAC6CB" techo="#E3E8EA" piso="#A7A9AC" lineaPiso="#8C8E91" losas />
-      <Q p={frente(-1050, -150, ZF - 0.01, 430, 930)} fill="#C98F5A" sw={SW} />
-      {/* letrero institucional: placa azul marino con canto, filete dorado y balanza */}
-      <Q p={frente(-330, 350, ZF - 0.009, 1000, 1290)} fill="#0F1626" sw={0} />
-      <Q p={frente(-345, 335, ZF - 0.01, 1015, 1305)} fill="#1E2A44" sw={SW} />
-      {(() => { const [a, b] = [P3(-322, ZF - 0.0113, 1037), P3(312, ZF - 0.0113, 1283)]; return <rect x={a[0]} y={b[1]} width={b[0] - a[0]} height={a[1] - b[1]} fill="none" stroke="#E0B43A" strokeWidth={3} />; })()}
-      {(() => { const [x, y] = P3(-235, ZF - 0.0114, 1165); return <Balanza x={x} y={y} s={0.3} color="#E0B43A" />; })()}
-      <TextoEn X={60} z={ZF - 0.011} h={1125} t="FISCALÍA" s={88} c="#E0B43A" />
-      {[[-990, 520, -3], [-760, 560, 2], [-530, 500, -2], [-880, 720, 3], [-620, 730, -1], [-400, 700, 2]].map(([X, h], i) => (
-        <g key={i}>
-          <Q p={frente(X, X + 170, ZF - 0.012, h, h + 190)} fill="#FFFFFF" sw={2} />
-          {[0, 1, 2].map((l) => <Linea key={l} a={P3(X + 20, ZF - 0.013, h + 150 - l * 40)} b={P3(X + 150, ZF - 0.013, h + 150 - l * 40)} c="#9AA3AD" w={3} />)}
-        </g>
-      ))}
-      <polyline points={pts([P3(-900, ZF - 0.014, 680), P3(-680, ZF - 0.014, 720), P3(-800, ZF - 0.014, 880), P3(-460, ZF - 0.014, 860)])} fill="none" stroke="#E53935" strokeWidth={4} />
-      {/* ventana de aluminio con persianas (detrás del escritorio del MP), con cordón */}
-      <Q p={frente(80, 920, ZF - 0.009, 410, 950)} fill="#C7CDD3" sw={SW} />
-      <Q p={frente(100, 900, ZF - 0.01, 430, 930)} fill="#BFE0F2" sw={2} />
-      {Array.from({ length: 14 }).map((_, i) => (
-        <g key={i}>
-          <Q p={frente(104, 896, ZF - 0.011, 440 + i * 34, 466 + i * 34)} fill={i % 2 ? "#F2E9D0" : "#EBE1C6"} sw={1.5} />
-          <Linea a={P3(104, ZF - 0.012, 444 + i * 34)} b={P3(896, ZF - 0.012, 444 + i * 34)} c="#D4C9AA" w={2} />
-        </g>
-      ))}
-      <Q p={frente(100, 900, ZF - 0.012, 905, 930)} fill="#D9D2C5" sw={2} />
-      {[300, 700].map((X) => <Linea key={X} a={P3(X, ZF - 0.013, 440)} b={P3(X, ZF - 0.013, 905)} c="#B9B09A" w={2} />)}
-      <Linea a={P3(860, ZF - 0.014, 905)} b={P3(860, ZF - 0.014, 600)} c="#9A948A" w={2} />
-      {(() => { const [x, y] = P3(860, ZF - 0.014, 595); return <circle cx={x} cy={y} r={6} fill="#9A948A" stroke={K} strokeWidth={1.5} />; })()}
-      {[[1050, 1490], [-1490, -1100]].map(([a, b], k) => (
-        <g key={k}>
-          <Caja X1={a} X2={b} z1={k ? 2.2 : 2.55} z2={(k ? 2.2 : 2.55) + 0.4} h2={850} frenteC="#9AA3AD" tapaC="#B4BCC4" ladoC="#8A929B" />
-          {[60, 330, 600].map((h) => <g key={h}>
-            <Q p={frente(a + 30, b - 30, k ? 2.2 : 2.55, h, h + 230)} fill="#B4BCC4" sw={2} />
-            <Q p={frente((a + b) / 2 - 70, (a + b) / 2 + 70, k ? 2.199 : 2.549, h + 120, h + 160)} fill="#6C747D" sw={2} />
-          </g>)}
-        </g>
-      ))}
-      <Pila X={1270} z={2.6} h={850} n={4} />
-      <Ventana3D lado={-1500} z1={1.0} z2={1.8} h1={430} h2={930} persianas cielo="#F2E9D0" />
-      <Q p={muro(1500, 1.3, 1.9, 0, 880)} fill="#8A929B" />
-      <Q p={muro(1500, 1.4, 1.8, 450, 700)} fill="#CFE6F5" sw={2} />
-      {[1.3, 2.2].map((z) => <g key={z}><LamparaTecho X={-500} z={z} H={HF} larga /><LamparaTecho X={600} z={z} H={HF} larga /></g>)}
-      {/* silla de oficina del MP: respaldo de malla con marco, cabecera y brazos */}
-      {(() => {
-        const z = 2.12;
-        const [x0, yb] = P3(290, z, 330), [x1] = P3(550, z, 330), [, yt] = P3(420, z, 700);
-        const w = x1 - x0, hgt = yb - yt;
-        return (
-          <g>
-            <rect x={x0} y={yt} width={w} height={hgt} rx={w * 0.22} fill="#2B2F33" stroke={K} strokeWidth={SW} />
-            <rect x={x0 + w * 0.09} y={yt + hgt * 0.08} width={w * 0.82} height={hgt * 0.84} rx={w * 0.18} fill="#3E444C" stroke="#22262B" strokeWidth={2} />
-            {Array.from({ length: 7 }).map((_, k) => <line key={k} x1={x0 + w * 0.12} y1={yt + hgt * (0.16 + k * 0.11)} x2={x1 - w * 0.12} y2={yt + hgt * (0.16 + k * 0.11)} stroke="#2B2F33" strokeWidth={1.5} />)}
-            {Array.from({ length: 6 }).map((_, k) => <line key={`v${k}`} x1={x0 + w * (0.2 + k * 0.12)} y1={yt + hgt * 0.1} x2={x0 + w * (0.2 + k * 0.12)} y2={yb - hgt * 0.08} stroke="#2B2F33" strokeWidth={1.2} />)}
-            {[-1, 1].map((sg) => <rect key={sg} x={sg < 0 ? x0 - w * 0.16 : x1 + w * 0.02} y={yb - hgt * 0.12} width={w * 0.14} height={hgt * 0.06} rx={4} fill="#22262B" stroke={K} strokeWidth={2} />)}
+export const Fiscalia: React.FC<{ capa: Capa; t?: number }> = ({ capa, t = 0 }) => {
+  if (capa === "fondo") {
+    // ── piso de losetas en dos tonos con brillo, zoclo, lambrín, columnas, plafón con rejillas
+    const zs = [0.4, 0.55, 0.72, 0.9, 1.1, 1.35, 1.65, 2.0, 2.45, ZF];
+    const xs = Array.from({ length: 13 }, (_, k) => -1500 + k * 250);
+    const hora = t / 30; // reloj de pared en movimiento
+    return (
+      <g>
+        <Cuarto3D zf={ZF} H={HF} pared="#D3DCE0" lados="#BAC6CB" techo="#E6EAEC" piso="#A7A9AC" lineaPiso="#8C8E91" losas />
+        {zs.slice(0, -1).flatMap((z1, a) => xs.slice(0, -1).map((X1, b) => (
+          <Q key={`l${a}-${b}`} p={plano(X1, xs[b + 1], z1, zs[a + 1])} fill={(a + b) % 2 ? "#B3B6B9" : "#A4A7AA"} sw={1.5} />
+        )))}
+        {[[-900, 0.6, 1.3], [300, 0.8, 1.9], [1000, 0.5, 1.1]].map(([X, z1, z2], k) => (
+          <Q key={`b${k}`} p={plano(X, X + 160, z1, z2)} fill="#FFFFFF" sw={0} op={0.12} />
+        ))}
+        {/* plafón: rejillas de aire */}
+        {[[-900, 1.6], [900, 1.6], [0, 2.4]].map(([X, z], k) => (
+          <g key={`r${k}`}>
+            <Q p={plano(X - 140, X + 140, z - 0.08, z + 0.08, HF)} fill="#D9DEE1" sw={2} />
+            {[0, 1, 2, 3].map((q) => <Linea key={q} a={P3(X - 120, z - 0.06 + q * 0.04, HF)} b={P3(X + 120, z - 0.06 + q * 0.04, HF)} c="#9AA3AD" w={2} />)}
           </g>
-        );
-      })()}
-    </g>
-  );
+        ))}
+        {/* lambrín bajo con moldura y zoclo */}
+        <Q p={frente(-1500, 1500, ZF - 0.002, 0, 430)} fill="#B9C4C9" sw={2} />
+        <Q p={frente(-1500, 1500, ZF - 0.003, 420, 445)} fill="#E3E8EA" sw={2} />
+        <Q p={frente(-1500, 1500, ZF - 0.004, 0, 55)} fill="#6C747D" sw={2} />
+        {[-1, 1].map((sg) => <Q key={sg} p={muro(sg * 1500, 0.4, ZF, 0, 55)} fill="#6C747D" sw={2} />)}
+        {/* columnas estructurales */}
+        {[-1080, 1000].map((X) => (
+          <g key={X}>
+            <Q p={frente(X - 60, X + 60, ZF - 0.03, 0, HF)} fill="#E1E6E8" sw={SW} />
+            <Q p={frente(X - 60, X + 60, ZF - 0.031, 0, 55)} fill="#6C747D" sw={2} />
+          </g>
+        ))}
+        {/* corcho con fotos, notas y chinches */}
+        <Q p={frente(-1000, -180, ZF - 0.01, 470, 930)} fill="#8A5A33" sw={SW} />
+        <Q p={frente(-980, -200, ZF - 0.011, 490, 910)} fill="#C98F5A" sw={2} />
+        {[[-950, 540, -3, "#FFFFFF"], [-740, 560, 2, "#FFF3B0"], [-520, 520, -2, "#FFFFFF"], [-880, 730, 3, "#CFE6F5"], [-640, 740, -1, "#FFFFFF"], [-420, 710, 2, "#FFD7C2"]].map(([X, h, , c], i) => (
+          <g key={i}>
+            <Q p={frente(X as number, (X as number) + 160, ZF - 0.012, h as number, (h as number) + 170)} fill={c as string} sw={2} />
+            {i % 3 === 0 ? <Q p={frente((X as number) + 20, (X as number) + 140, ZF - 0.013, (h as number) + 40, (h as number) + 140)} fill="#9AA3AD" sw={1.5} /> : [0, 1, 2].map((l) => <Linea key={l} a={P3((X as number) + 20, ZF - 0.013, (h as number) + 130 - l * 40)} b={P3((X as number) + 140, ZF - 0.013, (h as number) + 130 - l * 40)} c="#9AA3AD" w={3} />)}
+            {(() => { const [x, y] = P3((X as number) + 80, ZF - 0.014, (h as number) + 160); return <circle cx={x} cy={y} r={5} fill={["#E53935", "#3E8ED0", "#43A047"][i % 3]} stroke={K} strokeWidth={1.5} />; })()}
+          </g>
+        ))}
+        <polyline points={pts([P3(-870, ZF - 0.015, 700), P3(-660, ZF - 0.015, 720), P3(-800, ZF - 0.015, 900), P3(-440, ZF - 0.015, 870)])} fill="none" stroke="#E53935" strokeWidth={4} />
+        {/* reloj de pared con manecillas que avanzan */}
+        {(() => {
+          const [x, y] = P3(-590, ZF - 0.01, 1130); const r = 70 / ZF * 1.6;
+          const am = hora * 0.6, ah = hora * 0.05 + 1.2;
+          return (
+            <g>
+              <circle cx={x} cy={y} r={r} fill="#FFFFFF" stroke={K} strokeWidth={SW} />
+              {Array.from({ length: 12 }).map((_, k) => { const a = (k / 12) * Math.PI * 2; return <line key={k} x1={x + Math.sin(a) * r * 0.78} y1={y - Math.cos(a) * r * 0.78} x2={x + Math.sin(a) * r * 0.9} y2={y - Math.cos(a) * r * 0.9} stroke={K} strokeWidth={2} />; })}
+              <line x1={x} y1={y} x2={x + Math.sin(ah) * r * 0.45} y2={y - Math.cos(ah) * r * 0.45} stroke={K} strokeWidth={4} strokeLinecap="round" />
+              <line x1={x} y1={y} x2={x + Math.sin(am) * r * 0.72} y2={y - Math.cos(am) * r * 0.72} stroke={K} strokeWidth={3} strokeLinecap="round" />
+              <line x1={x} y1={y} x2={x + Math.sin(t * 0.21) * r * 0.8} y2={y - Math.cos(t * 0.21) * r * 0.8} stroke="#E53935" strokeWidth={1.5} />
+              <circle cx={x} cy={y} r={3} fill={K} />
+            </g>
+          );
+        })()}
+        {/* letrero institucional centrado: balanza arriba y FISCALÍA abajo */}
+        <Q p={frente(-330, 350, ZF - 0.009, 980, 1290)} fill="#0F1626" sw={0} />
+        <Q p={frente(-345, 335, ZF - 0.01, 995, 1305)} fill="#1E2A44" sw={SW} />
+        {(() => { const [a, b] = [P3(-322, ZF - 0.0113, 1017), P3(312, ZF - 0.0113, 1283)]; return <rect x={a[0]} y={b[1]} width={b[0] - a[0]} height={a[1] - b[1]} fill="none" stroke="#E0B43A" strokeWidth={3} />; })()}
+        {(() => { const [x, y] = P3(-5, ZF - 0.0114, 1222); return <Balanza x={x} y={y} s={0.28} color="#E0B43A" />; })()}
+        <TextoEn X={-5} z={ZF - 0.011} h={1040} t="FISCALÍA" s={84} c="#E0B43A" />
+        {/* ventana de aluminio con persianas y cordón */}
+        <Q p={frente(80, 920, ZF - 0.009, 450, 950)} fill="#C7CDD3" sw={SW} />
+        <Q p={frente(100, 900, ZF - 0.01, 470, 930)} fill="#BFE0F2" sw={2} />
+        {Array.from({ length: 13 }).map((_, i) => (
+          <g key={i}>
+            <Q p={frente(104, 896, ZF - 0.011, 478 + i * 33, 503 + i * 33)} fill={i % 2 ? "#F2E9D0" : "#EBE1C6"} sw={1.5} />
+          </g>
+        ))}
+        <Q p={frente(100, 900, ZF - 0.012, 905, 930)} fill="#D9D2C5" sw={2} />
+        {[300, 700].map((X) => <Linea key={X} a={P3(X, ZF - 0.013, 478)} b={P3(X, ZF - 0.013, 905)} c="#B9B09A" w={2} />)}
+        <Linea a={P3(860, ZF - 0.014, 905)} b={P3(860, ZF - 0.014, 620)} c="#9A948A" w={2} />
+        {/* archiveros y garrafón de agua (las burbujas suben) */}
+        {[[1050, 1490], [-1490, -1100]].map(([a, b], k) => (
+          <g key={k}>
+            <Caja X1={a} X2={b} z1={k ? 2.2 : 2.55} z2={(k ? 2.2 : 2.55) + 0.4} h2={850} frenteC="#9AA3AD" tapaC="#B4BCC4" ladoC="#8A929B" />
+            {[60, 330, 600].map((h) => <g key={h}>
+              <Q p={frente(a + 30, b - 30, k ? 2.2 : 2.55, h, h + 230)} fill="#B4BCC4" sw={2} />
+              <Q p={frente((a + b) / 2 - 70, (a + b) / 2 + 70, k ? 2.199 : 2.549, h + 150, h + 180)} fill="#6C747D" sw={2} />
+              <Q p={frente((a + b) / 2 - 40, (a + b) / 2 + 40, k ? 2.199 : 2.549, h + 60, h + 110)} fill="#F5F0E6" sw={1.5} />
+            </g>)}
+          </g>
+        ))}
+        <Pila X={1270} z={2.6} h={850} n={4} />
+        {(() => {
+          const X = -1300, z = 1.9;
+          return (
+            <g>
+              <Caja X1={X - 120} X2={X + 120} z1={z} z2={z + 0.2} h2={620} frenteC="#F4F4F2" tapaC="#E3E8EA" ladoC="#D9DEE1" sw={3} />
+              <Q p={frente(X - 60, X + 60, z - 0.001, 430, 500)} fill="#3E8ED0" sw={2} />
+              <Caja X1={X - 95} X2={X + 95} z1={z + 0.03} z2={z + 0.17} h1={620} h2={980} frenteC="#8EC8EA" tapaC="#B5DDF2" ladoC="#7AB8DC" sw={3} />
+              {[0, 1, 2].map((k) => {
+                const u = ((t / 45 + k / 3) % 1 + 1) % 1;
+                const [x, y] = P3(X - 30 + k * 30, z + 0.029, 650 + u * 300);
+                return <circle key={k} cx={x} cy={y} r={4} fill="#FFFFFF" opacity={0.8 * (1 - u)} />;
+              })}
+            </g>
+          );
+        })()}
+        {/* puerta lateral con vidrio y jaladera */}
+        <Q p={muro(1500, 1.3, 1.9, 0, 900)} fill="#7C848C" />
+        <Q p={muro(1500, 1.4, 1.8, 480, 780)} fill="#CFE6F5" sw={2} />
+        {(() => { const [x, y] = P3(1500, 1.82, 430); return <rect x={x - 6} y={y - 18} width={12} height={36} rx={4} fill="#DDE1E5" stroke={K} strokeWidth={2} />; })()}
+        {[1.3, 2.2].map((z) => <g key={z}><LamparaTecho X={-500} z={z} H={HF} larga /><LamparaTecho X={600} z={z} H={HF} larga /></g>)}
+        {/* silla del MP: respaldo de tela con soporte lumbar y cabecera, a su tamaño */}
+        {(() => {
+          const z = 2.12;
+          const [x0, yb] = P3(330, z, 330), [x1] = P3(510, z, 330), [, yt] = P3(420, z, 610);
+          const w = x1 - x0, hgt = yb - yt;
+          return (
+            <g>
+              <rect x={x0} y={yt} width={w} height={hgt} rx={w * 0.3} fill="#2E3338" stroke={K} strokeWidth={SW} />
+              <rect x={x0 + w * 0.12} y={yt + hgt * 0.1} width={w * 0.76} height={hgt * 0.8} rx={w * 0.22} fill="#3A4048" />
+              <path d={`M${x0 + w * 0.15} ${yt + hgt * 0.62} Q${(x0 + x1) / 2} ${yt + hgt * 0.7} ${x1 - w * 0.15} ${yt + hgt * 0.62}`} fill="none" stroke="#22262B" strokeWidth={3} />
+            </g>
+          );
+        })()}
+      </g>
+    );
+  }
   if (capa === "medio") return (
     <g>
-      {/* escritorio metálico de oficina: cubierta con canto, pedestal de cajones con jaladeras y panel frontal */}
+      {/* escritorio metálico: cubierta con canto, pedestal de cajones a la izquierda y panel frontal */}
       <Caja X1={-50} X2={950} z1={1.62} z2={1.85} h2={258} frenteC="#8A929B" tapaC="#B4BCC4" ladoC="#6C747D">
         <Q p={frente(-50, 950, 1.619, 0, 30)} fill="#5E666F" sw={2} />
-        <Q p={frente(640, 930, 1.6195, 40, 245)} fill="#7C848C" sw={2.5} />
+        <Q p={frente(-30, 260, 1.6195, 40, 245)} fill="#7C848C" sw={2.5} />
         {[0, 1, 2].map((k) => {
           const h1 = 48 + k * 66, h2 = h1 + 58;
-          const [hx, hy] = P3(785, 1.6185, (h1 + h2) / 2);
+          const [hx, hy] = P3(115, 1.6185, (h1 + h2) / 2);
           return (
             <g key={k}>
-              <Q p={frente(654, 916, 1.619, h1, h2)} fill="#9AA3AD" sw={2} />
+              <Q p={frente(-16, 246, 1.619, h1, h2)} fill="#9AA3AD" sw={2} />
               <rect x={hx - 24} y={hy - 4} width={48} height={8} rx={4} fill="#DDE1E5" stroke={K} strokeWidth={2} />
             </g>
           );
         })}
-        <Q p={frente(-30, 620, 1.6195, 40, 245)} fill="#828A93" sw={2.5} />
-        <TextoEn X={290} z={1.619} h={130} t={MARCA} s={38} c="#6C747D" />
+        <Q p={frente(280, 930, 1.6195, 40, 245)} fill="#828A93" sw={2.5} />
+        <TextoEn X={605} z={1.619} h={130} t={MARCA} s={38} c="#6C747D" />
       </Caja>
       <Caja X1={-80} X2={980} z1={1.6} z2={1.87} h1={258} h2={285} frenteC="#5E666F" tapaC="#C7CDD3" ladoC="#4A5058" sw={3} />
       <Monitor X={820} z={1.76} h={285} />
-      {/* expedientes: carpetas color manila con pestañas, encima del escritorio */}
+      {/* expedientes manila con pestañas, teléfono y taza */}
       {[0, 1, 2, 3].map((k) => (
         <g key={k}>
           <Caja X1={40 + (k % 2) * 14} X2={330 + (k % 2) * 14} z1={1.66} z2={1.78} h1={286 + k * 26} h2={308 + k * 26} frenteC={["#E8C77A", "#D9B25C", "#E8C77A", "#CFA24E"][k]} tapaC="#F2D99A" sw={2} />
@@ -490,11 +553,25 @@ export const Fiscalia: React.FC<{ capa: Capa }> = ({ capa }) => {
       ))}
       <Q p={plano(400, 580, 1.66, 1.76, 287)} fill="#F5F0E6" sw={2} />
       <Q p={plano(420, 600, 1.67, 1.77, 290)} fill="#FFFFFF" sw={2} />
+      <Caja X1={620} X2={720} z1={1.64} z2={1.72} h1={286} h2={316} frenteC="#2B2B2B" tapaC="#3A3F46" sw={2} />
+      <Caja X1={630} X2={710} z1={1.645} z2={1.67} h1={316} h2={336} frenteC="#22262B" tapaC="#3A3F46" sw={2} />
+      <Caja X1={-20} X2={20} z1={1.66} z2={1.7} h1={286} h2={340} frenteC="#F4F4F2" tapaC="#E3E8EA" sw={2} />
     </g>
   );
   return (
     <g>
-      <Silla X={-1150} z={1.2} color="#2B2B2B" ancho={160} alto={620} />
+      {/* silla de visitas: asiento acolchado, respaldo y patas de metal */}
+      {(() => {
+        const X = -1150, z = 1.2;
+        return (
+          <g>
+            <Q p={frente(X - 170, X + 170, z, 260, 640)} fill="#2E3338" sw={SW} />
+            <Q p={frente(X - 140, X + 140, z - 0.001, 300, 610)} fill="#3A4048" sw={2} />
+            <Q p={plano(X - 170, X + 170, z - 0.14, z, 260)} fill="#3A4048" sw={3} />
+            {[X - 150, X + 150].map((x) => <Linea key={x} a={P3(x, z - 0.12, 0)} b={P3(x, z - 0.12, 255)} w={Math.max(3, 18 / z)} c="#9AA3AD" />)}
+          </g>
+        );
+      })()}
       <Planta3D X={1200} z={1.15} s={1.1} />
     </g>
   );

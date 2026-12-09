@@ -29,7 +29,7 @@ export const Escenario: React.FC<EscenarioProps> = ({ tipo, capa = "fondo", luga
     case "sala": return <Sala capa={capa} />;
     case "despacho": return <Despacho capa={capa} />;
     case "aula": return <Aula capa={capa} t={t} pantalla={pantalla} tiza={tiza} />;
-    case "fiscalia": return <Fiscalia capa={capa} />;
+    case "fiscalia": return <Fiscalia capa={capa} t={t} />;
     case "neutro": return <Neutro capa={capa} />;
     case "exterior": return <Exterior lugar={lugar} clima={clima} capa={capa} t={t} letrero={letrero} />;
   }

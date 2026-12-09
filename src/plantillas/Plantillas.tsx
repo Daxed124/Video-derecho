@@ -284,6 +284,8 @@ export const PlantillaFiscalia: React.FC<Base & { habla?: "mp" | "visitante"; vi
   frame: i, habla = "mp", visitante = "victima", caraVisitante = "triste", policia, ...b }) => (
   <g>
     <Escenario tipo="fiscalia" t={i} />
+    {/* compañera de la fiscalía al fondo, revisando un expediente junto al archivero (ambiente) */}
+    <Personaje quien="testigoMujer" {...enMundo(-640, 2.8)} pose="sosteniendo" cara="enfocado" {...vida(i, { activo: false, semilla: 9 })} parpadeo={parpadeo(i, 9)} />
     {policia && <Personaje quien="policia" {...enMundo(-300, 2.5)} parpadeo={parpadeo(i, 6)} />}
     <Personaje quien="mp" {...enMundo(420, 1.95)} pose={habla === "mp" ? "explicando" : "sosteniendo"} cara="enfocado" {...vida(i, { activo: habla === "mp", semilla: 1 })} parpadeo={parpadeo(i, 1)} />
     <Escenario tipo="fiscalia" capa="medio" t={i} />
