@@ -20,12 +20,13 @@ export interface PropsVideo {
   sonidos?: boolean;
 }
 
-const Escena: React.FC<{ escena: EscenaGuion; frames: number; pista?: number[][] }> = ({ escena, frames, pista }) => {
+const Escena: React.FC<{ escena: EscenaGuion; frames: number; pista?: number[][]; primera?: boolean }> = ({ escena, frames, pista, primera }) => {
   const frame = useCurrentFrame();
   // transición: barrido de 8 frames al entrar
-  const entrada = interpolate(frame, [0, 8], [1080, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  // la primera escena entra directo: el gancho se ve completo desde el cuadro 0
+  const entrada = primera ? 0 : interpolate(frame, [0, 8], [1080, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
-    <AbsoluteFill style={{ transform: `translateX(${entrada * 0.15}px)`, opacity: interpolate(frame, [0, 6], [0.4, 1], { extrapolateRight: "clamp" }) }}>
+    <AbsoluteFill style={{ transform: `translateX(${entrada * 0.15}px)`, opacity: primera ? 1 : interpolate(frame, [0, 6], [0.4, 1], { extrapolateRight: "clamp" }) }}>
       <EscenaDeGuion escena={escena} frame={frame} pista={pista} />
       <Audio src={staticFile(`audio/${escena.id}.mp3`)} />
     </AbsoluteFill>
@@ -37,11 +38,11 @@ export const VideoDerecho: React.FC<PropsVideo> = ({ escenas, duraciones, musica
   return (
     <AbsoluteFill style={{ backgroundColor: "#F7EFE3" }}>
       <Series>
-        {escenas.map((e) => {
+        {escenas.map((e, k) => {
           const frames = Math.max(1, Math.round((duraciones[e.id] ?? 3) * fps));
           return (
             <Series.Sequence key={e.id} durationInFrames={frames}>
-              <Escena escena={e} frames={frames} pista={visemas?.[e.id]} />
+              <Escena escena={e} frames={frames} pista={visemas?.[e.id]} primera={k === 0} />
             </Series.Sequence>
           );
         })}

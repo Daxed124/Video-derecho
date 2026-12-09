@@ -5,7 +5,19 @@ description: "Hacer videos verticales animados que explican temas de derecho (co
 
 # Video "derecho explicado"
 
-Videos verticales 9:16 (1080x1920, 30 fps) de 60 a 180 s. Explican una figura jurídica, un principio o un procedimiento con un caso concreto, en ciclos de **caso → regla → requisitos → excepción → consecuencia**. Narración en español y textos grandes en pantalla.
+Videos verticales 9:16 (1080x1920, 30 fps) de **35 a 60 s** (temas largos: en partes, "Parte 1, 2, 3"). Explican una figura jurídica, un principio o un procedimiento con un **caso de la vida real**, en ciclos de **caso → regla → requisitos clave → excepción → cierre con pregunta**. Narración en español y textos grandes en pantalla.
+
+## Formato que retiene en TikTok (datos reales, dic 2026)
+
+Los primeros videos (2–4 min, arranque con fundido, toma abierta, títulos vagos como "¿Delito?") perdieron a la mayoría de la gente en el **segundo 1–2**: 0–2.6 % los vio completos. A quien se quedó sí le gustaron (≈7 % de me gusta). Por eso:
+
+- **Cuadro 0 = el caso.** La voz arranca con una situación concreta y personal ("Un ladrón se mete a tu casa y lo golpeas. ¿Te pueden meter a la cárcel?"). La primera escena **no lleva fundido ni barrido**, va en primer plano (`"zoom": [1.55, 1.4, 1500]`) y algo pasa en el primer segundo (golpe, señalamiento).
+- **Título concreto** de 2–4 palabras y **máximo ~17 caracteres** (si no, se corta): "¿Vas a la cárcel?", "¿Te detuvieron?". Nada de conceptos de clase como título.
+- **Solo lo que responde el caso:** 2–4 requisitos o derechos clave, no la lista completa. El detalle va en otra parte de la serie.
+- **Cierre con pregunta** que invite a comentar ("¿Tú qué harías?", "¿Lo sabías?") y, si es serie, "Parte 2 en mi perfil".
+- **El aviso legal** va discreto (el compositor lo pone) y en la descripción; nunca tapa el gancho.
+- **Publicar uno al día.** Subir varios el mismo día reparte la prueba inicial de TikTok entre todos.
+- **Descripción** con el caso como pregunta + hashtags (#derechomexicano y el tema).
 
 **Regla de oro: no se inventan personajes, escenarios ni animaciones.** Todo sale del paquete estándar, en el repo **https://github.com/Daxed124/Video-derecho**. Un video nuevo es, sobre todo, escribir el `guion.json`: cada escena elige una **plantilla** ya animada.
 
@@ -103,10 +115,10 @@ Si una escena no cabe en ninguna plantilla, compónla con las piezas (sección 6
 ```
 
 Reglas:
-- **Gancho (≤3 s):** un caso o pregunta que choque con la intuición. Usa `ataque`, `choque`, `dano` o `exterior`.
+- **Gancho (≤3 s, desde el cuadro 0):** un caso personal o pregunta que choque con la intuición, en primer plano con `"zoom"`. Usa `ataque`, `choque`, `dano` o `exterior`.
 - **Estructura:** caso concreto → qué dice la norma → requisitos uno por uno (`requisitos` con `activo` que sube) → excepción (`tipo: excepcion`) → consecuencia (`falta` = hueco rojo, `completo` = verde) → caso resuelto.
 - **Narración:** 1–2 frases por escena (2–6 s; en maestría hasta 8 s). Español latino neutro.
-- **Texto en pantalla:** 1–4 palabras.
+- **Texto en pantalla:** 1–4 palabras, máximo ~17 caracteres. En escenas con `cita` no pongas texto (se encima con la tarjeta).
 - **Tipos y color:** `pregunta` blanco · `regla` dorado · `requisito` azul · `excepcion` naranja · `ilicito` rojo · `licito` verde · `cita` papel.
 - **Qué plantilla según el momento:**
   - Hechos del caso: `ataque` / `choque` / `dano` / `exterior`.
@@ -158,6 +170,16 @@ En la narración, los artículos van en palabras ("artículo quince"); en pantal
 - **Animación "viva"** (`ANIMACION` en `src/animacion.ts`): cámara que respira (acercamiento lento, se frena en golpes), sacudida seca de 7 cuadros, parpadeo irregular de 4 cuadros. En el guion, `"enfasis": [cuadros]` da un empujón de cámara en las palabras clave. El texto grande va fuera de la cámara.
 - **Atmósfera de clima** (`ATMOSFERA` y `FICHAS_CLIMA` en `src/escenarios/clima.ts`): cielo degradado, niebla de lejanía hacia el punto de fuga, sombras de color, tintes por clima piso mojado con reflejos en lluvia y **sol y sombra** (día: sol de lado, las casas, postes y árboles proyectan sombra, sombras de nubes que cruzan; atardecer: contraluz con sombras hacia la cámara y rayos en abanico; en ambos, luz cálida, rayos que respiran y polvo en la luz; los personajes proyectan su sombra). Todo color de clima y el sol se cambian en la ficha, no en los lugares. Qué proyecta sombra en cada lugar está en `PROYECTORES` (`exteriores.tsx`); al agregar un lugar, agrégalo ahí.
 - Hojas de comparación: `scripts/hoja-estilo.tsx`, `scripts/hoja-clima.tsx`, `scripts/hoja-sol.tsx` (resultado en `salida/prueba-*.png`).
+
+## Detalles que ya resolvimos (no repetir errores)
+
+- **Fidelidad:** cada artículo se coteja con el texto oficial (Cámara de Diputados, DOF, SCJN). Si se simplifica (por ejemplo, de 15 derechos solo se explican 4), que no contradiga la ley.
+- **Pantallas:** monitores y laptops se ven **por detrás** (la pantalla mira a quien está sentado). La laptop del despacho lleva el logo del canal en la tapa.
+- **Logos:** van en los escenarios (emblema de PLM en el muro de madera del despacho; escuela CICAJU en la colonia), **no** como marca de agua bajo los títulos ni en tarjeta final. Están incrustados en `src/logos.ts` (no se rompen en el render).
+- **Variar la calle:** alterna `lugar: "colonia"` (escuela CICAJU a la derecha) y `"coloniaB"` (la misma calle vista del otro lado, con farmacia, abarrotes, tacos y papelería).
+- **Voz gratis rápida:** `edge-tts --voice es-MX-JorgeNeural --rate=+12%` por escena (duración = audio + 0.3 s, +0.6 s con cita) y luego `python voces-kit/visemas.py guion.json public/audio`.
+- **Render en Windows:** si falla con `ERR_NETWORK_ACCESS_DENIED` o "asset download", repite con otro `--port` y `--concurrency=4`.
+- **Música y sonidos:** `"musica": "tranquila"` (u otra pieza) y los efectos ya vienen activos; `"sonidos": false` los apaga.
 
 ## 6. Piezas (solo si ninguna plantilla sirve)
 
