@@ -26,7 +26,7 @@ export const Escenario: React.FC<EscenarioProps> = ({ tipo, capa = "fondo", luga
   // interiores: sin sol (los personajes no proyectan sombra larga). El exterior fija su propio sol.
   if (tipo !== "exterior" && capa === "fondo") fijarSol(null);
   switch (tipo) {
-    case "sala": return <Sala capa={capa} />;
+    case "sala": return <Sala capa={capa} t={t} />;
     case "despacho": return <Despacho capa={capa} />;
     case "aula": return <Aula capa={capa} t={t} pantalla={pantalla} tiza={tiza} />;
     case "fiscalia": return <Fiscalia capa={capa} t={t} />;

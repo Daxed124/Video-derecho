@@ -28,3 +28,13 @@ En `guion.json`, `"zoom": [escalaInicial, escalaFinal, yCentro]` acerca la cáma
 - Ventana de aluminio con persianas y cordón detrás del escritorio del MP; silla de oficina de malla.
 - Escritorio metálico con cubierta, pedestal de cajones y expedientes color manila con pestañas encima.
 - El monitor (aquí y en cualquier escritorio) se ve **por detrás**: la pantalla mira a quien está sentado.
+
+## Sala de audiencias (`tipo="sala"`)
+- Muro de madera con paneles moldurados detrás del estrado, escudo de madera con aro dorado y balanza.
+- Cámaras de videograbación en las esquinas (las audiencias se graban), con luz roja que parpadea.
+- Ventanas con cortinas, pantalla en el muro derecho, puerta con jaladera, duela de madera y alfombra con cenefa.
+- Estrado con escalón, sillón alto del juez, micrófono, monitor chico visto por detrás y expedientes.
+- Mesas de FISCALÍA y DEFENSA con paneles, laptops vistas por detrás, micrófonos y vasos de agua; estrado del testigo con barandal.
+
+## Aula (`tipo="aula"`)
+- Duela, lámparas de techo, ventanales con luz que entra (muro izquierdo), tablero de avisos y puerta con letrero de salida (muro derecho).

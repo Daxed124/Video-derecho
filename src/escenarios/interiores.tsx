@@ -92,47 +92,144 @@ const Planta3D: React.FC<{ X: number; z: number; s?: number }> = ({ X, z, s = 1 
 /* ===================== SALA DE AUDIENCIAS ===================== */
 // juez: enMundo(0, 2.35, 350) · testigo: enMundo(0, 1.75) · MP: enMundo(-640, 1.75) · defensa/acusado: enMundo(640, 1.75) espejo
 const ZS = 2.9, HS = 1800;
-export const Sala: React.FC<{ capa: Capa }> = ({ capa }) => {
-  if (capa === "fondo") return (
+/** Panel de madera con moldura (marco claro + fondo hundido) en un plano frontal. */
+const PanelMadera: React.FC<{ X1: number; X2: number; z: number; h1: number; h2: number; base?: string; claro?: string; oscuro?: string }> = ({ X1, X2, z, h1, h2, base = "#7A4E2A", claro = "#9A6A3C", oscuro = "#5A3A20" }) => {
+  const m = Math.min(X2 - X1, h2 - h1) * 0.1;
+  return (
     <g>
-      <Cuarto3D zf={ZS} H={HS} pared="#D9C7A8" lados="#C9B08A" techo="#E6D9BF" piso="#B08A62" lineaPiso="#8E6A45" zocalo="#A8774A" />
-      <Q p={frente(-950, 950, ZS - 0.01, 350, 1350)} fill="#7A4E2A" sw={SW} />
-      {[-700, -350, 0, 350, 700].map((X) => <Q key={X} p={frente(X - 140, X + 140, ZS - 0.012, 420, 1280)} fill="none" sw={3} />)}
-      {(() => { const [x, y] = P3(0, ZS, 1560); return <><circle cx={x} cy={y} r={190 / ZS} fill="#E0B43A" stroke={K} strokeWidth={SW} /><Balanza x={x} y={y + 10} s={1.9 / ZS} /></>; })()}
-      <Reloj x={P3(-1150, ZS, 1500)[0]} y={P3(-1150, ZS, 1500)[1]} r={110 / ZS} />
-      <Ventana3D lado={-1500} z1={0.9} z2={1.4} h1={700} h2={1600} />
-      <Ventana3D lado={-1500} z1={1.8} z2={2.3} h1={700} h2={1600} />
-      <Q p={muro(1500, 1.1, 1.6, 900, 1300)} fill="#2B2B2B" />
-      <Q p={muro(1500, 1.15, 1.55, 940, 1260)} fill="#3E8ED0" sw={2} />
-      <Q p={muro(1500, 2.1, 2.6, 0, 1100)} fill="#7A4E2A" />
-      <Q p={plano(-300, 300, 0.4, ZS - 0.8)} fill="#8E3B3B" sw={3} />
-      {[1.1, 1.8, 2.5].map((z) => <g key={z}><LamparaTecho X={-650} z={z} H={HS} larga /><LamparaTecho X={650} z={z} H={HS} larga /></g>)}
-      <Caja X1={-950} X2={950} z1={2.15} z2={ZS - 0.02} h2={350} frenteC="#8E6A45" tapaC="#A8774A" />
-      <Q p={frente(-190, 190, 2.6, 350, 1200)} fill="#6B2626" />
+      <Q p={frente(X1, X2, z, h1, h2)} fill={base} sw={3} />
+      <Q p={frente(X1 + m, X2 - m, z - 0.001, h1 + m, h2 - m)} fill={oscuro} sw={2} />
+      <Q p={frente(X1 + m * 1.4, X2 - m * 1.4, z - 0.002, h1 + m * 1.4, h2 - m * 1.4)} fill={base} sw={1.5} />
+      <Q p={frente(X1 + m, X2 - m, z - 0.0015, h2 - m - 10, h2 - m)} fill={claro} sw={0} />
     </g>
   );
+};
+
+/** Laptop vista por detrás (tapa) sobre una mesa: la pantalla mira a quien está sentado. */
+const LaptopAtras: React.FC<{ X: number; z: number; h: number; w?: number }> = ({ X, z, h, w = 150 }) => (
+  <g>
+    <Q p={plano(X - w, X + w, z - 0.03, z + 0.05, h + 2)} fill="#8E969E" sw={2} />
+    <Q p={frente(X - w, X + w, z, h + 4, h + w * 1.25)} fill="#B4BAC0" sw={2.5} />
+    <Q p={frente(X - w * 0.9, X + w * 0.9, z - 0.001, h + 14, h + w * 1.15)} fill="#C7CDD3" sw={0} />
+  </g>
+);
+
+export const Sala: React.FC<{ capa: Capa; t?: number }> = ({ capa, t = 0 }) => {
+  if (capa === "fondo") {
+    const xs = Array.from({ length: 13 }, (_, k) => -1500 + k * 250);
+    return (
+      <g>
+        <Cuarto3D zf={ZS} H={HS} pared="#E3D3B5" lados="#D2BC94" techo="#EDE3CF" piso="#A9784C" lineaPiso="#8E6A45" zocalo="#8E6A45" />
+        {/* duela de madera en tablas */}
+        {xs.slice(0, -1).map((X, k) => <Q key={`d${k}`} p={plano(X, X + 250, 0.4, ZS)} fill={k % 2 ? "#A9784C" : "#B3825A"} sw={1.5} />)}
+        {[0.6, 0.9, 1.3, 1.9, 2.5].map((z, k) => { const [a, b] = [P3(-1500 + (k % 2) * 125, z), P3(1500, z)]; return <line key={`j${z}`} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#8E6A45" strokeWidth={1.5} opacity={0.6} />; })}
+        {/* alfombra roja con cenefa dorada */}
+        <Q p={plano(-300, 300, 0.4, ZS - 0.8)} fill="#8E3B3B" sw={3} />
+        <Q p={plano(-260, 260, 0.45, ZS - 0.85)} fill="none" sw={0} />
+        {[-262, 248].map((X) => <Q key={X} p={plano(X, X + 14, 0.45, ZS - 0.85, 1)} fill="#E0B43A" sw={0} />)}
+        {/* plafón con vigas */}
+        {/* muro de madera con paneles detrás del estrado */}
+        <Q p={frente(-1000, 1000, ZS - 0.01, 300, 1420)} fill="#6B4426" sw={SW} />
+        {[-800, -400, 0, 400, 800].flatMap((X) => [[360, 820], [860, 1360]].map(([a, b]) => <PanelMadera key={`${X}${a}`} X1={X - 180} X2={X + 180} z={ZS - 0.012} h1={a} h2={b} />))}
+        <Q p={frente(-1000, 1000, ZS - 0.013, 1390, 1420)} fill="#9A6A3C" sw={2} />
+        {/* escudo: disco de madera con aro dorado y balanza */}
+        {(() => { const [x, y] = P3(0, ZS - 0.014, 1600); return <>
+          <circle cx={x} cy={y} r={230 / ZS} fill="#5A3A20" stroke={K} strokeWidth={SW} />
+          <circle cx={x} cy={y} r={200 / ZS} fill="#E0B43A" stroke={K} strokeWidth={3} />
+          <circle cx={x} cy={y} r={170 / ZS} fill="none" stroke="#B8902A" strokeWidth={3} />
+          <Balanza x={x} y={y + 10} s={1.9 / ZS} />
+        </>; })()}
+        <Reloj x={P3(-1250, ZS, 1550)[0]} y={P3(-1250, ZS, 1550)[1]} r={110 / ZS} />
+        {/* cámaras de videograbación en las esquinas (las audiencias se graban) */}
+        {[-1380, 1380].map((X, k) => {
+          const [x, y] = P3(X, ZS - 0.02, HS - 120);
+          return (
+            <g key={X}>
+              <rect x={x - 8} y={y - 22} width={16} height={22} fill="#2B2B2B" />
+              <path d={`M${x - 30} ${y} A30 26 0 0 0 ${x + 30} ${y} Z`} fill="#22262B" stroke={K} strokeWidth={2} />
+              <circle cx={x + (k ? -8 : 8)} cy={y + 12} r={6} fill="#3E8ED0" />
+              <circle cx={x + (k ? 14 : -14)} cy={y + 6} r={3} fill={Math.floor(t / 15) % 2 ? "#E53935" : "#7A1F1F"} />
+            </g>
+          );
+        })}
+        {/* ventanas con cortinas en el muro izquierdo */}
+        {[[0.9, 1.4], [1.8, 2.3]].map(([z1, z2], k) => (
+          <g key={k}>
+            <Ventana3D lado={-1500} z1={z1} z2={z2} h1={700} h2={1600} />
+            <Q p={muro(-1500, z1 - 0.08, z1 + 0.07, 640, 1680)} fill="#8E3B3B" sw={3} />
+            <Q p={muro(-1500, z2 - 0.07, z2 + 0.08, 640, 1680)} fill="#8E3B3B" sw={3} />
+            <Q p={muro(-1500, z1 - 0.1, z2 + 0.1, 1660, 1710)} fill="#5A3A20" sw={2} />
+          </g>
+        ))}
+        {/* pantalla de la sala (muro derecho) y puerta con marco y jaladera */}
+        <Q p={muro(1500, 1.1, 1.6, 900, 1300)} fill="#2B2B2B" />
+        <Q p={muro(1500, 1.15, 1.55, 940, 1260)} fill="#2F6FB0" sw={2} />
+        <Q p={muro(1500, 1.2, 1.5, 1180, 1220)} fill="#FFFFFF" sw={0} op={0.6} />
+        <Q p={muro(1500, 2.05, 2.65, 0, 1160)} fill="#5A3A20" />
+        <Q p={muro(1500, 2.1, 2.6, 0, 1100)} fill="#7A4E2A" />
+        {(() => { const [x, y] = P3(1500, 2.15, 540); return <circle cx={x} cy={y} r={7} fill="#E0B43A" stroke={K} strokeWidth={2} />; })()}
+        {[1.1, 1.8, 2.5].map((z) => <g key={z}><LamparaTecho X={-650} z={z} H={HS} larga /><LamparaTecho X={650} z={z} H={HS} larga /></g>)}
+        {/* estrado elevado con escalones */}
+        <Caja X1={-950} X2={950} z1={2.15} z2={ZS - 0.02} h2={350} frenteC="#8E6A45" tapaC="#A8774A" />
+        <Caja X1={-300} X2={300} z1={2.08} z2={2.15} h2={170} frenteC="#7A4E2A" tapaC="#A8774A" sw={2.5} />
+        {/* sillón alto del juez (piel vino capitonada) */}
+        {(() => {
+          const z = 2.6, piel = "#6B2626", sombra = "#4A1A1A";
+          const [x0, yb] = P3(-200, z, 420), [x1] = P3(200, z, 420), [, yt] = P3(0, z, 1250);
+          const w = x1 - x0, hgt = yb - yt, r = w * 0.3;
+          return (
+            <g>
+              <path d={`M${x0} ${yb} L${x0} ${yt + r} Q${x0} ${yt} ${x0 + r} ${yt} L${x1 - r} ${yt} Q${x1} ${yt} ${x1} ${yt + r} L${x1} ${yb} Z`} fill={piel} stroke={K} strokeWidth={SW} />
+              <path d={`M${x0 + w * 0.06} ${yt + hgt * 0.22} Q${(x0 + x1) / 2} ${yt + hgt * 0.27} ${x1 - w * 0.06} ${yt + hgt * 0.22}`} fill="none" stroke={sombra} strokeWidth={3} />
+              {Array.from({ length: 3 }).flatMap((_, f) => [0, 1, 2].map((c) => <circle key={`${f}${c}`} cx={x0 + w * (0.25 + c * 0.25) + (f % 2 ? w * 0.12 : 0)} cy={yt + hgt * (0.38 + f * 0.15)} r={3} fill={sombra} />))}
+            </g>
+          );
+        })()}
+      </g>
+    );
+  }
   if (capa === "medio") return (
     <g>
+      {/* estrado del juez: frente con paneles, cornisa, placa, micrófono, monitor (por detrás) y expedientes */}
       <Caja X1={-880} X2={880} z1={1.95} z2={2.12} h2={700} frenteC="#7A4E2A" tapaC="#5A3A20" ladoC="#5A3A20">
-        <Q p={frente(-820, 820, 1.948, 60, 640)} fill="none" sw={3} />
-        <Placa X={0} z={1.95} h={420} t="JUEZ" c="#E0B43A" ancho={200} />
-        <TextoEn X={-520} z={1.946} h={600} t={MARCA} s={46} c="#6A4426" />
+        {[-640, -320, 320, 640].map((X) => <PanelMadera key={X} X1={X - 130} X2={X + 130} z={1.949} h1={70} h2={600} />)}
+        <Q p={frente(-880, 880, 1.948, 0, 40)} fill="#4A2F1C" sw={2} />
+        <Placa X={0} z={1.95} h={420} t="JUEZ" c="#1E2A44" ancho={170} />
+        <TextoEn X={0} z={1.946} h={150} t={MARCA} s={40} c="#5A3A20" />
       </Caja>
-      <Microfono X={-650} z={2.05} h={700} corto />
-      <Pila X={420} z={2.0} h={700} n={3} />
+      <Caja X1={-920} X2={920} z1={1.92} z2={2.14} h1={690} h2={710} frenteC="#5A3A20" tapaC="#7A4E2A" sw={3} />
+      <Microfono X={-250} z={2.05} h={710} corto />
+      {/* monitor chico del juez, visto por detrás */}
+      <Q p={frente(430, 470, 2.06, 710, 780)} fill="#2B2B2B" sw={2} />
+      <Q p={frente(330, 570, 2.06, 780, 950)} fill="#2B2B2B" sw={3} />
+      <Q p={frente(360, 540, 2.059, 800, 930)} fill="#3A3F46" sw={0} />
+      <Pila X={-620} z={2.0} h={710} n={3} />
     </g>
   );
   return (
     <g>
-      {[[-950, -280, "FISCALÍA", "#B23A3A"], [280, 950, "DEFENSA", "#1E2A44"]].map(([a, b, t, c]) => (
-        <g key={t as string}>
-          <Caja X1={a as number} X2={b as number} z1={1.5} z2={1.66} h2={270} frenteC="#7A4E2A" tapaC="#A86B3C" ladoC="#5A3A20" />
-          <Placa X={((a as number) + (b as number)) / 2} z={1.5} h={110} t={t as string} c={c as string} ancho={240} />
-          <Q p={plano((a as number) + 120, (a as number) + 380, 1.55, 1.63, 271)} fill="#F5F0E6" sw={2} />
-          <Microfono X={(a as number) < 0 ? (a as number) + 90 : (b as number) - 150} z={1.6} h={270} corto />
-        </g>
-      ))}
-      <Caja X1={-230} X2={230} z1={1.56} z2={1.68} h2={270} frenteC="#8E6A45" tapaC="#A86B3C" ladoC="#5A3A20" />
+      {[[-950, -280, "FISCALÍA", "#B23A3A"], [280, 950, "DEFENSA", "#1E2A44"]].map(([a, b, tx, c]) => {
+        const A = a as number, B = b as number;
+        return (
+          <g key={tx as string}>
+            <Caja X1={A} X2={B} z1={1.5} z2={1.66} h2={258} frenteC="#7A4E2A" tapaC="#A86B3C" ladoC="#5A3A20">
+              <PanelMadera X1={A + 30} X2={B - 30} z={1.499} h1={30} h2={230} />
+            </Caja>
+            <Caja X1={A - 20} X2={B + 20} z1={1.48} z2={1.68} h1={258} h2={280} frenteC="#5A3A20" tapaC="#B37A48" sw={3} />
+            <Placa X={(A + B) / 2} z={1.5} h={95} t={tx as string} c={c as string} ancho={240} />
+            <Q p={plano(A + 110, A + 330, 1.55, 1.63, 281)} fill="#F5F0E6" sw={2} />
+            <LaptopAtras X={A < 0 ? B - 200 : A + 200} z={1.6} h={281} w={130} />
+            <Microfono X={A < 0 ? A + 90 : B - 150} z={1.6} h={281} corto />
+            <Caja X1={A < 0 ? A + 400 : B - 440} X2={A < 0 ? A + 440 : B - 400} z1={1.58} z2={1.62} h1={281} h2={350} frenteC="#CFE6F5" tapaC="#E6F4FB" sw={2} />
+          </g>
+        );
+      })}
+      {/* estrado del testigo con barandal y micrófono */}
+      <Caja X1={-230} X2={230} z1={1.56} z2={1.68} h2={258} frenteC="#8E6A45" tapaC="#A86B3C" ladoC="#5A3A20">
+        <PanelMadera X1={-200} X2={200} z={1.559} h1={30} h2={230} base="#8E6A45" />
+      </Caja>
+      <Caja X1={-250} X2={250} z1={1.54} z2={1.7} h1={258} h2={280} frenteC="#5A3A20" tapaC="#B37A48" sw={3} />
+      <Microfono X={120} z={1.62} h={281} corto />
     </g>
   );
 };
@@ -351,6 +448,29 @@ export const Aula: React.FC<{ capa: Capa; t?: number; pantalla?: string; tiza?: 
     return (
       <g>
         <Cuarto3D W={WA} zf={ZA} H={HA} pared="#E8E1CF" lados="#D9CFB8" techo="#F2EEE4" piso="#B08A62" lineaPiso="#8E6A45" />
+        {/* duela en tablas */}
+        {Array.from({ length: 10 }).map((_, k) => { const X = -WA + k * (2 * WA / 10); return <Q key={`d${k}`} p={plano(X, X + 2 * WA / 10, 0.4, ZA)} fill={k % 2 ? "#B08A62" : "#BA9570"} sw={1.5} />; })}
+        {/* lámparas del techo */}
+        {[0.9, 1.3].map((z) => <g key={z}><LamparaTecho X={-500} z={z} H={HA} larga /><LamparaTecho X={500} z={z} H={HA} larga /></g>)}
+        {/* ventanales en el muro izquierdo con luz que entra al salón */}
+        {[[0.75, 1.05], [1.25, 1.6]].map(([z1, z2], k) => (
+          <g key={`w${k}`}>
+            <Q p={muro(-WA, z1 - 0.03, z2 + 0.03, 860, 2010)} fill="#C7CDD3" sw={SW} />
+            <Q p={muro(-WA, z1, z2, 900, 1970)} fill="#BFE0F2" sw={2} />
+            <Linea a={P3(-WA, (z1 + z2) / 2, 900)} b={P3(-WA, (z1 + z2) / 2, 1970)} w={4} />
+            <Linea a={P3(-WA, z1, 1430)} b={P3(-WA, z2, 1430)} w={4} />
+            <polygon points={pts([P3(-WA, z1, 1970), P3(-WA, z2, 1970), P3(-WA + 900, z2 + 0.25, 0), P3(-WA + 700, z1 + 0.2, 0)])} fill="#FFF7D6" opacity={0.13 + Math.sin(t / 40 + k) * 0.02} />
+          </g>
+        ))}
+        {/* muro derecho: tablero de avisos y puerta con letrero de salida */}
+        <Q p={muro(WA, 0.75, 1.1, 1000, 1500)} fill="#8A5A33" sw={SW} />
+        <Q p={muro(WA, 0.78, 1.07, 1030, 1470)} fill="#C98F5A" sw={2} />
+        {[[0.8, 0.9, 1250, "#FFFFFF"], [0.93, 1.04, 1300, "#FFF3B0"], [0.82, 0.95, 1080, "#CFE6F5"]].map(([a, b, h, c], k) => (
+          <Q key={`a${k}`} p={muro(WA, a as number, b as number, h as number, (h as number) + 150)} fill={c as string} sw={1.5} />
+        ))}
+        <Q p={muro(WA, 1.35, 1.7, 0, 1150)} fill="#7A4E2A" sw={SW} />
+        <Q p={muro(WA, 1.4, 1.65, 650, 1050)} fill="#CFE6F5" sw={2} />
+        <Q p={muro(WA, 1.42, 1.63, 1220, 1340)} fill="#2E8B57" sw={2} />
         {/* pared del frente */}
         <Q p={frente(-WA, WA, ZA - 0.005, 0, 950)} fill="#A8774A" sw={SW} />
         {[-800, -400, 0, 400, 800].map((X) => <Q key={X} p={frente(X - 160, X + 160, ZA - 0.007, 80, 870)} fill="none" sw={3} />)}
