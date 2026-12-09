@@ -15,6 +15,8 @@ export interface EscenaGuion {
   habla?: string;
   /** cuadros (desde el inicio de la escena) de las palabras clave: la cámara empuja un poco (animación "viva") */
   enfasis?: number[];
+  /** acercamiento de cámara: [escala inicial, escala final, y del centro]; pasa en 5 s */
+  zoom?: [number, number, number];
 }
 
 /** Cuadros de golpe de la escena (la cámara se frena ahí). */
@@ -35,9 +37,11 @@ export const EscenaDeGuion: React.FC<{ escena: EscenaGuion; frame: number; pista
   const viva = animacionViva();
   return (
     <svg viewBox="0 0 1080 1920" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-      <CamaraViva frame={frame} enfasis={escena.enfasis} golpes={golpesDe(escena)}>
-        <P frame={frame} {...voz} {...(escena.props ?? {})} texto={viva ? undefined : escena.texto} tipo={escena.tipo} />
-      </CamaraViva>
+      <g transform={escena.zoom ? `translate(540 ${escena.zoom[2]}) scale(${escena.zoom[0] + (escena.zoom[1] - escena.zoom[0]) * Math.min(1, frame / 150)}) translate(-540 ${-escena.zoom[2]})` : undefined}>
+        <CamaraViva frame={frame} enfasis={escena.enfasis} golpes={golpesDe(escena)}>
+          <P frame={frame} {...voz} {...(escena.props ?? {})} texto={viva ? undefined : escena.texto} tipo={escena.tipo} />
+        </CamaraViva>
+      </g>
       {/* con cámara viva el texto va fuera de la cámara: no crece ni se corta con el acercamiento */}
       {viva && escena.texto && (
         <TextoPrincipal frame={frame - Number(escena.props?.textoDesde ?? 0)} texto={escena.texto} tipo={escena.tipo as TipoTexto} />

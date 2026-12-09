@@ -58,4 +58,4 @@ export const usarAtmosfera = (activa: boolean) => {
 };
 
 /** Cuánta niebla lleva cada lugar (el juzgado es el sujeto al fondo: no se puede lavar). */
-export const NIEBLA_LUGAR: Record<string, number> = { colonia: 1, comercial: 1, parque: 0.8, juzgado: 0.45, cruce: 1 };
+export const NIEBLA_LUGAR: Record<string, number> = { colonia: 1, coloniaB: 1, comercial: 1, parque: 0.8, juzgado: 0.45, cruce: 1 };

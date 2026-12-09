@@ -1,4 +1,5 @@
 import React from "react";
+import { rutaPublica } from "../recursos";
 import { K, SW, P3, Caja, Cuarto3D, LamparaTecho, muro, frente, plano, pts, Balanza, Texto, Reloj, MARCA } from "./base";
 
 /**
@@ -141,11 +142,39 @@ export const Despacho: React.FC<{ capa: Capa }> = ({ capa }) => {
   if (capa === "fondo") return (
     <g>
       <Cuarto3D W={1400} zf={ZD} H={HD} pared="#E6D8C0" lados="#D6C2A0" techo="#F0E8D8" piso="#9E7B57" lineaPiso="#7E5F40" />
-      <Q p={frente(-430, 430, ZD - 0.01, 380, 960)} fill="#9CC7E8" sw={SW} />
-      {[[-400, 560, 150, 280], [-230, 470, 130, 400], [-80, 590, 170, 250], [110, 500, 140, 350], [270, 620, 150, 230]].map(([X, h, w, a], i) =>
-        <Q key={i} p={frente(X, X + w, ZD - 0.009, 380, 380 + a + (h - 500))} fill="#6C8BA6" sw={2} />)}
-      <Linea a={P3(0, ZD - 0.011, 380)} b={P3(0, ZD - 0.011, 960)} w={5} />
-      <Linea a={P3(-430, ZD - 0.011, 670)} b={P3(430, ZD - 0.011, 670)} w={5} />
+      {/* dos ventanas altas a los lados del muro de madera, con la ciudad detrás */}
+      {[-1, 1].map((sg) => {
+        const Xa = sg < 0 ? -630 : 420, Xb = sg < 0 ? -420 : 630, z = ZD - 0.01;
+        return (
+          <g key={sg}>
+            <Q p={frente(Xa - 25, Xb + 25, z + 0.0005, 275, 1325)} fill="#F5F0E6" sw={3} />
+            <Q p={frente(Xa, Xb, z, 300, 1300)} fill="#9CC7E8" sw={SW} />
+            {[[Xa + 10, 560], [Xa + 90, 760], [Xa + 150, 480]].map(([X, a], k) => (
+              <Q key={k} p={frente(X, Math.min(Xb - 5, X + 75), z - 0.001, 300, 300 + a)} fill="#6C8BA6" sw={2} />
+            ))}
+            <Linea a={P3((Xa + Xb) / 2, z - 0.002, 300)} b={P3((Xa + Xb) / 2, z - 0.002, 1300)} w={4} />
+            {[633, 966].map((h) => <Linea key={h} a={P3(Xa, z - 0.002, h)} b={P3(Xb, z - 0.002, h)} w={4} />)}
+          </g>
+        );
+      })}
+      {/* muro de madera café (piso a techo) con listones y el emblema plateado de PLM al centro */}
+      {(() => {
+        const z = ZD - 0.011, lado = 500;
+        const [cx, cy] = P3(0, z, 1190);
+        const t = lado / z;
+        return (
+          <g>
+            <Q p={frente(-400, 400, z + 0.0005, 0, HD)} fill="#4A2F1C" sw={SW} />
+            {Array.from({ length: 13 }).map((_, k) => {
+              const X = -400 + (k + 1) * (800 / 14);
+              return <Linea key={k} a={P3(X, z, 8)} b={P3(X, z, HD - 8)} w={2} c="#33200F" />;
+            })}
+            <Q p={frente(-400, 400, z - 0.0005, 0, 60)} fill="#2E1C10" sw={2} />
+            <circle cx={cx} cy={cy} r={t * 0.52} fill="#FFD98A" opacity={0.12} />
+            <image href={rutaPublica("logos/plm-3d.png")} x={cx - t / 2} y={cy - t / 2} width={t} height={t} />
+          </g>
+        );
+      })()}
       {[-1, 1].map((s) => (
         <g key={s}>
           <Caja X1={s < 0 ? -1400 : 650} X2={s < 0 ? -650 : 1400} z1={2.45} z2={ZD - 0.01} h2={1420} frenteC="#7A4E2A" tapaC="#5A3A20" ladoC="#5A3A20" />
@@ -164,22 +193,103 @@ export const Despacho: React.FC<{ capa: Capa }> = ({ capa }) => {
       <Q p={plano(-900, 900, 1.15, 2.3)} fill="#B5533C" sw={SW} />
       <Q p={plano(-780, 780, 1.25, 2.15)} fill="none" sw={5} />
       <Planta3D X={-1150} z={2.3} s={0.9} />
-      <LamparaTecho X={0} z={1.2} H={HD} /><LamparaTecho X={0} z={2.1} H={HD} />
-      <Q p={frente(-230, 230, 2.0, 250, 1000)} fill="#3B2413" />
+      <LamparaTecho X={0} z={1.2} H={HD} />
+      {/* sillón ejecutivo de piel detrás de Lex (tamaño real: respaldo ≈1.4 m): respaldo con cabecera, capitonado en rombos, costados acolchados y brazos */}
+      {(() => {
+        const z = 2.02, piel = "#6B3322", sombra = "#4A2116", brillo = "#8A4A33";
+        const [x0, yb] = P3(-140, z, 200), [x1] = P3(140, z, 200), [, yt] = P3(0, z, 520);
+        const w = x1 - x0, hgt = yb - yt, r = w * 0.28;
+        const forma = (a: number, b: number, c: number, d: number, rr: number) => `M${a} ${d} L${a} ${c + rr} Q${a} ${c} ${a + rr} ${c} L${b - rr} ${c} Q${b} ${c} ${b} ${c + rr} L${b} ${d} Z`;
+        return (
+          <g>
+            {/* costados acolchados */}
+            <path d={forma(x0 - w * 0.08, x1 + w * 0.08, yt + hgt * 0.08, yb, r)} fill={sombra} stroke={K} strokeWidth={SW} strokeLinejoin="round" />
+            {/* respaldo */}
+            <path d={forma(x0, x1, yt, yb, r)} fill={piel} stroke={K} strokeWidth={3} strokeLinejoin="round" />
+            {/* cabecera separada por costura */}
+            <path d={`M${x0 + w * 0.04} ${yt + hgt * 0.24} Q${(x0 + x1) / 2} ${yt + hgt * 0.29} ${x1 - w * 0.04} ${yt + hgt * 0.24}`} fill="none" stroke={sombra} strokeWidth={3} />
+            <path d={forma(x0 + w * 0.1, x1 - w * 0.1, yt + hgt * 0.05, yt + hgt * 0.2, r * 0.6)} fill={brillo} opacity={0.5} />
+            {/* capitonado en rombos con botones */}
+            {Array.from({ length: 4 }).flatMap((_, fila) => Array.from({ length: 3 }).map((__, col) => {
+              const cx = x0 + w * (0.25 + col * 0.25) + (fila % 2 ? w * 0.125 : 0);
+              const cy = yt + hgt * (0.38 + fila * 0.14);
+              if (fila % 2 && col === 2) return null;
+              const d = w * 0.125;
+              return (
+                <g key={`${fila}${col}`}>
+                  <path d={`M${cx - d} ${cy} L${cx} ${cy - hgt * 0.07} L${cx + d} ${cy} L${cx} ${cy + hgt * 0.07} Z`} fill="none" stroke={sombra} strokeWidth={1.5} opacity={0.8} />
+                  <circle cx={cx} cy={cy} r={Math.max(2.5, w * 0.022)} fill={sombra} />
+                </g>
+              );
+            }))}
+            {/* costura de orilla */}
+            <path d={forma(x0 + w * 0.05, x1 - w * 0.05, yt + w * 0.05, yb - 4, r * 0.8)} fill="none" stroke="#2E140C" strokeWidth={1.6} strokeDasharray="5 4" />
+            {/* brazos */}
+            {[-1, 1].map((sg) => {
+              const xa = sg < 0 ? x0 - w * 0.2 : x1 + w * 0.02;
+              return (
+                <g key={sg}>
+                  <rect x={xa} y={yb - hgt * 0.16} width={w * 0.18} height={hgt * 0.07} rx={w * 0.03} fill={sombra} stroke={K} strokeWidth={2.5} />
+                  <rect x={xa + w * 0.06} y={yb - hgt * 0.1} width={w * 0.06} height={hgt * 0.1} fill="#2B2B2B" stroke={K} strokeWidth={2} />
+                </g>
+              );
+            })}
+          </g>
+        );
+      })()}
     </g>
   );
   if (capa === "medio") return (
     <g>
-      <Caja X1={-700} X2={700} z1={1.5} z2={1.72} h2={270} frenteC="#7A4E2A" tapaC="#5A3A20" ladoC="#5A3A20">
-        <Q p={frente(-640, -60, 1.499, 30, 240)} fill="none" sw={3} />
-        <TextoEn X={-350} z={1.498} h={115} t={MARCA} s={44} c="#6A4426" />
-        <Q p={frente(60, 640, 1.499, 30, 240)} fill="none" sw={3} />
+      {/* escritorio ejecutivo: cubierta gruesa con canto, dos pedestales de cajones con jaladeras de latón, panel central con molduras y zócalo */}
+      <Caja X1={-700} X2={700} z1={1.5} z2={1.72} h2={255} frenteC="#7A4E2A" tapaC="#5A3A20" ladoC="#5A3A20">
+        <Q p={frente(-700, 700, 1.499, 0, 34)} fill="#3B2413" sw={2} />
+        {[-1, 1].map((sg) => {
+          const Xa = sg < 0 ? -680 : 380, Xb = sg < 0 ? -380 : 680;
+          return (
+            <g key={sg}>
+              <Q p={frente(Xa, Xb, 1.499, 40, 245)} fill="#6E4524" sw={2.5} />
+              {[0, 1, 2].map((k) => {
+                const h1 = 48 + k * 66, h2 = h1 + 58;
+                const [hx, hy] = P3((Xa + Xb) / 2, 1.498, (h1 + h2) / 2);
+                return (
+                  <g key={k}>
+                    <Q p={frente(Xa + 14, Xb - 14, 1.4985, h1, h2)} fill="#84552E" sw={2} />
+                    <Q p={frente(Xa + 14, Xb - 14, 1.498, h2 - 8, h2)} fill="#9A6A3C" sw={0} />
+                    <rect x={hx - 26} y={hy - 4} width={52} height={8} rx={4} fill="#D4A94A" stroke={K} strokeWidth={2} />
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })}
+        <Q p={frente(-370, 370, 1.4995, 40, 245)} fill="#6A4222" sw={2.5} />
+        <Q p={frente(-340, 340, 1.499, 62, 222)} fill="#7A4E2A" sw={2} />
+        <Q p={frente(-340, 340, 1.4985, 62, 72)} fill="#5A3A20" sw={0} />
+        <TextoEn X={0} z={1.498} h={130} t={MARCA} s={40} c="#5A3A20" />
       </Caja>
-      <Q p={plano(-460, -200, 1.55, 1.65, 272)} fill="#F5F0E6" sw={2} />
-      <Caja X1={240} X2={560} z1={1.56} z2={1.66} h1={272} h2={290} frenteC="#2B2B2B" tapaC="#9AA3AD" sw={2} />
-      <Q p={frente(260, 540, 1.66, 290, 480)} fill="#3E8ED0" sw={3} />
+      {/* cubierta con canto oscuro que sobresale */}
+      <Caja X1={-740} X2={740} z1={1.47} z2={1.75} h1={255} h2={290} frenteC="#4A2F1C" tapaC="#6B4426" ladoC="#3B2413" sw={3} />
+      <Q p={frente(-740, 740, 1.469, 283, 290)} fill="#9A6A3C" sw={0} />
+      {/* carpeta de piel, portaplumas, placa con balanza y papeles */}
+      <Q p={plano(-250, 250, 1.52, 1.66, 291)} fill="#2F5D4A" sw={2} />
+      <Q p={plano(-235, 235, 1.53, 1.65, 292)} fill="none" sw={1.5} />
+      <Caja X1={-120} X2={120} z1={1.48} z2={1.5} h1={290} h2={330} frenteC="#C9A227" tapaC="#E0B43A" sw={2} />
+      {(() => { const [x, y] = P3(0, 1.479, 310); return <Balanza x={x} y={y} s={0.16} color="#5A3A20" />; })()}
+      <Caja X1={600} X2={650} z1={1.55} z2={1.6} h1={290} h2={370} frenteC="#2B2B2B" tapaC="#444" sw={2} />
+      {[608, 625, 640].map((x, k) => <Linea key={x} a={P3(x, 1.575, 370)} b={P3(x + (k - 1) * 8, 1.575, 420)} w={2.5} c={["#E53935", "#1E2A44", "#2B2B2B"][k]} />)}
+      <Q p={plano(-470, -290, 1.55, 1.65, 293)} fill="#F5F0E6" sw={2} />
+      <Q p={plano(-455, -275, 1.56, 1.66, 296)} fill="#FFFFFF" sw={2} />
+      <Caja X1={260} X2={560} z1={1.56} z2={1.66} h1={291} h2={306} frenteC="#2B2B2B" tapaC="#9AA3AD" sw={2} />
+      {/* laptop vista por detrás: la pantalla mira hacia Lex; se ve la tapa de aluminio */}
+      <Q p={frente(272, 548, 1.6, 306, 486)} fill="#B4BAC0" sw={3} />
+      <Q p={frente(286, 534, 1.599, 318, 474)} fill="#C7CDD3" sw={0} />
+      <Q p={frente(272, 548, 1.598, 306, 318)} fill="#8E969E" sw={0} />
+      {(() => { const [x, y] = P3(410, 1.597, 396); const t = 120 / 1.597; return <image href={rutaPublica("logos/canal-sticker.png")} x={x - t / 2} y={y - t / 2} width={t} height={t} />; })()}
+      {(() => { const [a, b] = [P3(300, 1.597, 460), P3(360, 1.597, 330)]; return <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#FFFFFF" strokeWidth={5} opacity={0.35} />; })()}
       {(() => { const z = 1.6, X = -560; return <g>
-        <Linea a={P3(X, z, 272)} b={P3(X, z, 520)} w={7 / z * 2} />
+        <Q p={plano(X - 70, X + 70, z - 0.03, z + 0.03, 292)} fill="#C9A227" sw={2} />
+        <Linea a={P3(X, z, 292)} b={P3(X, z, 520)} w={7 / z * 2} c="#C9A227" />
         <Q p={pts([P3(X - 80, z, 520), P3(X + 80, z, 520), P3(X + 130, z, 400), P3(X - 130, z, 400)])} fill="#2F7D4A" />
       </g>; })()}
     </g>

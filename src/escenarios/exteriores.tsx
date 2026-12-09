@@ -1,11 +1,13 @@
 import React from "react";
+import { rutaPublica } from "../recursos";
+import { Personaje } from "../personajes";
 import { K, SW, Texto, MARCA } from "./base";
 import type { Capa } from "./interiores";
 import { FICHAS_CLIMA, ATMOSFERA, NIEBLA_LUGAR } from "./clima";
 import { SombrasSol, LuzSol, Proyectores } from "./sol";
 import { fijarSol } from "../luz";
 
-export type Lugar = "colonia" | "comercial" | "parque" | "juzgado" | "cruce";
+export type Lugar = "colonia" | "coloniaB" | "comercial" | "parque" | "juzgado" | "cruce";
 export type Clima = "dia" | "atardecer" | "noche" | "lluvia";
 type Modo = "base" | "luces";
 
@@ -478,16 +480,153 @@ const Suelo: React.FC<{ lugar: Lugar; clima: Clima }> = ({ lugar, clima }) => {
 };
 
 /* ---------- lugares ---------- */
-const COLONIA_DER: [number, number, number, string][] = [[3, 4.6, 1700, "#C9A0DC"], [4.6, 7, 2200, "#F5F0E6"], [7, 12, 1600, "#7FB7A4"], [12, 40, 2000, "#E57A5A"]];
+const COLONIA_DER: [number, number, number, string][] = [[3, 5.2, 1700, "#C9A0DC"], [5.2, 9.5, 3300, "#9C4A34"], [9.5, 14, 1600, "#7FB7A4"], [14, 40, 2000, "#E57A5A"]];
+const COLONIA_B_DER: [number, number, number, string][] = [[3, 5, 2100, "#8EC1E6"], [5, 9, 1600, "#F2C14E"], [9, 40, 2000, "#C9A0DC"]];
 const COLONIA_POSTES = [12, 6, 3];
-const Colonia: React.FC<{ modo: Modo }> = ({ modo }) => {
-  const izq: [number, number, number, string][] = [[0.6, 1.5, 2100, "#E57A5A"], [1.5, 2.3, 1500, "#F2C14E"], [2.3, 3.4, 2300, "#7FB7A4"], [3.4, 5, 1600, "#C9A0DC"], [5, 8, 2000, "#8EC1E6"], [8, 14, 1500, "#F2C14E"], [14, 40, 1800, "#E57A5A"]];
-  const der = COLONIA_DER;
+/** Letrero/emblema "pegado" a un muro lateral en perspectiva (aproximación afín en su centro). */
+const LetreroEnMuro: React.FC<{ X: number; zc: number; h: number; lado: number; src: string }> = ({ X, zc, h, lado, src }) => {
+  const e = 0.01;
+  const [o0, o1] = [P(X, zc - e, h), P(X, zc + e, h)];
+  const [ox, oy] = P(X, zc, h);
+  const sg = X > 0 ? -1 : 1;
+  const ax = (sg * (o1[0] - o0[0])) / (2 * e * ZU), ay = (sg * (o1[1] - o0[1])) / (2 * e * ZU);
+  return (
+    <g transform={`matrix(${ax} ${ay} 0 ${1 / zc} ${ox} ${oy})`}>
+      <image href={rutaPublica(src)} x={-lado / 2} y={-lado / 2} width={lado} height={lado} />
+    </g>
+  );
+};
+
+/**
+ * Escuela CICAJU: edificio industrial de 3 pisos (tabique rojo, vigas de acero negro, ventanales de fábrica
+ * con cuadrícula), torre ciega con el emblema 3D a color y lámparas de cuello de ganso. De noche: ventanales
+ * encendidos, conos de luz de las lámparas y el emblema iluminado.
+ */
+const EscuelaIndustrial: React.FC<{ modo: Modo; X: number; z1: number; z2: number; t?: number }> = ({ modo, X, z1, z2, t = 0 }) => {
+  const H = 3300, PISO = 1100, izq = X < 0;
+  const fuera = izq ? 1 : -1; // hacia la calle
+  const ladrillo = "#B9B6AE", acero = "#2B2F33"; // concreto gris (igual que la torre del emblema)
+  const zT = z1 + (z2 - z1) * 0.32; // torre ciega para el emblema
+  const nCol = Math.max(2, Math.round((z2 - zT) * 1.1));
+  const cols = Array.from({ length: nCol }).map((_, k) => {
+    const a = zT + ((z2 - zT) * k) / nCol, b = zT + ((z2 - zT) * (k + 1)) / nCol;
+    const m = (b - a) * 0.12;
+    return [a + m, b - m] as [number, number];
+  });
+  const zE = (z1 + zT) / 2;
+  const lamparas: [number, number][] = [[zE - (zT - z1) * 0.25, 3150], [zE + (zT - z1) * 0.25, 3150], ...cols.map(([a, b]) => [(a + b) / 2, 3150] as [number, number]), [(cols[0][0] + cols[0][1]) / 2, 1080]];
+  const ventanal = (a: number, b: number, h1: number, h2: number, key: string) => {
+    if (modo === "luces") return (
+      <g key={key}>
+        <Q p={enMuro(X, a, b, h1, h2)} fill="#F4C76A" sw={3} op={0.95} />
+        <Q p={enMuro(X, a, b, h1, h1 + (h2 - h1) * 0.35)} fill="#E8A94E" sw={0} op={0.6} />
+        {[1, 2].map((q) => { const z = a + ((b - a) * q) / 3; const [u, v] = [P(X, z, h1), P(X, z, h2)]; return <line key={q} x1={u[0]} y1={u[1]} x2={v[0]} y2={v[1]} stroke={acero} strokeWidth={Math.max(2, 26 * f(z))} />; })}
+        {[1, 2].map((q) => { const h = h1 + ((h2 - h1) * q) / 3; const [u, v] = [P(X, a, h), P(X, b, h)]; return <line key={`h${q}`} x1={u[0]} y1={u[1]} x2={v[0]} y2={v[1]} stroke={acero} strokeWidth={Math.max(2, 20 * f((a + b) / 2))} />; })}
+      </g>
+    );
+    return (
+      <g key={key}>
+        <Q p={enMuro(X, a - 0.03, b + 0.03, h1 - 30, h2 + 30)} fill={acero} sw={3} />
+        <Q p={enMuro(X, a, b, h1, h2)} fill="#5F7D96" sw={2} />
+        <Q p={enMuro(X, a, b, h2 - (h2 - h1) * 0.18, h2)} fill="#26323E" sw={0} op={0.4} />
+        {[1, 2].map((q) => { const z = a + ((b - a) * q) / 3; const [u, v] = [P(X, z, h1), P(X, z, h2)]; return <line key={q} x1={u[0]} y1={u[1]} x2={v[0]} y2={v[1]} stroke={acero} strokeWidth={Math.max(2, 26 * f(z))} />; })}
+        {[1, 2].map((q) => { const h = h1 + ((h2 - h1) * q) / 3; const [u, v] = [P(X, a, h), P(X, b, h)]; return <line key={`h${q}`} x1={u[0]} y1={u[1]} x2={v[0]} y2={v[1]} stroke={acero} strokeWidth={Math.max(2, 20 * f((a + b) / 2))} />; })}
+        {(() => { const [u, v] = [P(X, a + (b - a) * 0.15, h2 - 60), P(X, a + (b - a) * 0.4, h1 + 120)]; return <line x1={u[0]} y1={u[1]} x2={v[0]} y2={v[1]} stroke="#FFFFFF" strokeWidth={5} opacity={0.45} />; })()}
+      </g>
+    );
+  };
+  const ventanales = [0, 1, 2].flatMap((p) => cols.map(([a, b], k) => (p === 0 && k === 0 ? null : ventanal(a, b, p * PISO + 230, p * PISO + 960, `${p}-${k}`))));
+  const emblema = <LetreroEnMuro X={X} zc={zE} h={2050} lado={1150} src="logos/cicaju-3d.png" />;
+  const lamp = ([z, h]: [number, number], i: number) => {
+    const Xo = X + fuera * 260;
+    const [a, b, c] = [P(X, z, h + 120), P(Xo, z, h + 160), P(Xo, z, h + 40)];
+    const k = f(z);
+    if (modo === "luces") return (
+      <g key={i}>
+        <Q p={pts([P(Xo, z, h + 20), P(X, z - 0.32, h - 760), P(X, z + 0.32, h - 760)])} fill={LUZ} sw={0} op={0.22} />
+        <circle cx={c[0]} cy={c[1]} r={Math.max(4, 46 * k)} fill={LUZ} opacity={0.5} />
+      </g>
+    );
+    return (
+      <g key={i}>
+        <path d={`M${a[0]} ${a[1]} Q${(a[0] + b[0]) / 2} ${b[1] - 40 * k} ${b[0]} ${b[1]}`} fill="none" stroke={acero} strokeWidth={Math.max(2, 18 * k)} />
+        <polygon points={pts([P(Xo - 70, z, h + 160), P(Xo + 70, z, h + 160), P(Xo + 120, z, h + 40), P(Xo - 120, z, h + 40)])} fill={acero} stroke={K} strokeWidth={2} />
+      </g>
+    );
+  };
+  const [d1, d2] = cols[0];
+  const puerta = (luz: boolean) => (
+    <g>
+      <Q p={enMuro(X, d1 - 0.04, d2 + 0.04, 0, 900)} fill={acero} sw={3} />
+      <Q p={enMuro(X, d1, d2, 0, 860)} fill={luz ? "#FBE3A6" : "#8DB4CC"} sw={3} />
+      {(() => { const zc = (d1 + d2) / 2; const [u, v] = [P(X, zc, 0), P(X, zc, 860)]; return <line x1={u[0]} y1={u[1]} x2={v[0]} y2={v[1]} stroke={acero} strokeWidth={Math.max(3, 30 * f(zc))} />; })()}
+      {[(d1 + d2) / 2 - (d2 - d1) * 0.08, (d1 + d2) / 2 + (d2 - d1) * 0.08].map((zc, k) => { const [u, v] = [P(X, zc, 360), P(X, zc, 560)]; return <line key={k} x1={u[0]} y1={u[1]} x2={v[0]} y2={v[1]} stroke="#C7CDD3" strokeWidth={Math.max(2, 16 * f(zc))} strokeLinecap="round" />; })}
+      <Q p={enMuro(X, d1, d2, 700, 720)} fill={acero} sw={0} />
+    </g>
+  );
+  const estudiantes = modo === "base" ? (() => {
+    const zc = (d1 + d2) / 2;
+    const Xs = izq ? -520 : 1880;
+    const gente: [string, number, number, string, boolean][] = [["estudiante", Xs, zc - 0.35, "feliz", !izq], ["testigoMujer", Xs + (izq ? 150 : -150), zc + 0.1, "alegre", izq], ["victima", Xs + (izq ? 40 : -40), zc + 0.7, "neutral", !izq]];
+    return gente.map(([q, x, z, cara, esp], k) => {
+      const [px, py] = P(x, z, 0);
+      const pos = enCalle(px, py);
+      const bob = Math.sin(t / (22 + k * 5) + k) * 1.5;
+      return <Personaje key={q} quien={q} x={pos.x} y={pos.y + bob} escala={pos.escala} cara={cara as any} pose={k === 1 ? "explicando" : "parado"} espejo={esp} parpadeo={(t + k * 23) % 80 < 4 ? 1 : 0} />;
+    });
+  })() : null;
+  if (modo === "luces") return (
+    <g>
+      {ventanales}
+      {puerta(true)}
+      <Q p={pts([P(X + fuera * 10, zE, 80), P(X, zE - 0.35, 2700), P(X, zE + 0.35, 2700)])} fill={LUZ} sw={0} op={0.16} />
+      {lamparas.map(lamp)}
+      {emblema}
+    </g>
+  );
+  const X2 = izq ? X - FONDO : X + FONDO;
+  const [xa, xb] = izq ? [X2, X] : [X, X2];
+  return (
+    <g>
+      {/* cara frontal (grosor) con un ventanal por piso */}
+      <Q p={frontal(xa, xb, z1, 0, H)} fill={tono(ladrillo, 0.22)} sw={SW} />
+      {[0, 1, 2].map((p) => <Q key={p} p={frontal(xa + 220, xb - 220, z1, p * PISO + 230, p * PISO + 960)} fill="#4F6A82" sw={3} />)}
+      {/* muro de concreto aparente con juntas de cimbra */}
+      <Q p={enMuro(X, z1, z2, 0, H)} fill={ladrillo} sw={SW} />
+      {Array.from({ length: 6 }).map((_, k) => { const h = 550 * (k + 1); const [u, v] = [P(X, z1, h), P(X, z2, h)]; return <line key={k} x1={u[0]} y1={u[1]} x2={v[0]} y2={v[1]} stroke="#8F8B82" strokeWidth={1.5} opacity={0.5} />; })}
+      {/* torre ciega en concreto aparente para el emblema */}
+      <Q p={enMuro(X, z1, zT, 0, H + 120)} fill="#C4C1B9" sw={SW} />
+      {[1, 2, 3].map((k) => { const h = (H * k) / 4; const [u, v] = [P(X, z1, h), P(X, zT, h)]; return <line key={k} x1={u[0]} y1={u[1]} x2={v[0]} y2={v[1]} stroke="#8F8B82" strokeWidth={2} />; })}
+      {/* vigas de acero entre pisos y remate */}
+      {[1, 2].map((p) => <Q key={p} p={enMuro(X, zT, z2, p * PISO - 60, p * PISO + 20)} fill={acero} sw={2} />)}
+      <Q p={enMuro(X, zT, z2, H - 90, H + 30)} fill={acero} sw={3} />
+      {/* entrada: puerta doble de vidrio con marco de acero, jaladeras y escalón */}
+      {puerta(false)}
+      <Q p={pts([P(X, d1 - 0.1, 0), P(X, d2 + 0.1, 0), P(X + fuera * 220, d2 + 0.1, 0), P(X + fuera * 220, d1 - 0.1, 0)])} fill="#B9B6AE" sw={2.5} />
+      <Q p={pts([P(X, cols[0][0] - 0.05, 940), P(X, cols[0][1] + 0.05, 940), P(X + fuera * 300, cols[0][1] + 0.05, 940), P(X + fuera * 300, cols[0][0] - 0.05, 940)])} fill={acero} sw={3} />
+      {ventanales}
+      {emblema}
+      {lamparas.map(lamp)}
+      {estudiantes}
+    </g>
+  );
+};
+
+/** Colonia. Variante "a": la escuela CICAJU a la derecha. Variante "b" (la calle vista del otro lado): la escuela a la izquierda y otras casas. */
+const Colonia: React.FC<{ modo: Modo; variante?: "a" | "b"; t?: number }> = ({ modo, variante = "a", t = 0 }) => {
+  const izqA: [number, number, number, string][] = [[0.6, 1.5, 2100, "#E57A5A"], [1.5, 2.3, 1500, "#F2C14E"], [2.3, 3.4, 2300, "#7FB7A4"], [3.4, 5, 1600, "#C9A0DC"], [5, 8, 2000, "#8EC1E6"], [8, 14, 1500, "#F2C14E"], [14, 40, 1800, "#E57A5A"]];
+  const izqB: [number, number, number, string][] = [[6.6, 9, 1700, "#F2C14E"], [9, 14, 2000, "#8EC1E6"], [14, 40, 1800, "#C9A0DC"]];
+  const tiendasB: Tienda[] = [[0.6, 1.6, 2100, "#E8D9C0", "FARMACIA", "#43A047"], [1.6, 2.8, 1900, "#F5F0E6", "ABARROTES", "#E53935"], [2.8, 4.3, 2300, "#D9C7A8", "TACOS", "#F28C28"], [4.3, 6.6, 2000, "#CFD8DC", "PAPELERÍA", "#3E8ED0"]];
+  const b = variante === "b";
+  const izq = b ? izqB : izqA;
+  const der = b ? COLONIA_B_DER : COLONIA_DER.filter((t) => t[3] !== "#9C4A34");
   return (
     <g>
       {modo === "base" && <Q p={frontal(-700, 2100, 40, 0, 1800)} fill="#B4BCC4" sw={2} />}
       {der.slice().reverse().map(([z1, z2, h, c], i) => <Edificio key={`d${i}`} X={2100} z1={z1} z2={z2} h={h} color={c} i={i + 5} modo={modo} tipo="casa" />)}
+      {!b && <EscuelaIndustrial modo={modo} X={2100} z1={5.2} z2={9.5} t={t} />}
       {izq.slice().reverse().map(([z1, z2, h, c], i) => <Edificio key={`i${i}`} X={-700} z1={z1} z2={z2} h={h} color={c} i={i} modo={modo} tipo="casa" />)}
+      {b && <Tiendas modo={modo} tiendas={tiendasB} />}
       {modo === "base" && (() => {
         const tops = [3, 6, 12, 24].map((z) => P(230, z, 3300));
         return <polyline points={pts(tops)} fill="none" stroke={K} strokeWidth={3} />;
@@ -497,18 +636,11 @@ const Colonia: React.FC<{ modo: Modo }> = ({ modo }) => {
   );
 };
 
-const COMERCIAL_DER: [number, number, number, string][] = [[3, 5, 2400, "#CFD8DC"], [5, 9, 2000, "#E8D9C0"], [9, 40, 2600, "#D9C7A8"]];
-const Comercial: React.FC<{ modo: Modo }> = ({ modo }) => {
-  const tiendas: [number, number, number, string, string, string][] = [
-    [0.6, 1.35, 2300, "#D9C7A8", "", "#7E57C2"], [1.35, 2.5, 2300, "#E8D9C0", "FARMACIA", "#43A047"], [2.5, 3.7, 2000, "#F5F0E6", "ABARROTES", "#E53935"],
-    [3.7, 5.3, 2500, "#D9C7A8", "TACOS", "#F28C28"], [5.3, 8, 2100, "#CFD8DC", "PAPELERÍA", "#3E8ED0"], [8, 40, 2300, "#E8D9C0", "", "#7E57C2"],
-  ];
-  return (
-    <g>
-      {modo === "base" && <Q p={frontal(-700, 2100, 40, 0, 2000)} fill="#B4BCC4" sw={2} />}
-      {COMERCIAL_DER.slice().reverse().map(([z1, z2, h, c], i) =>
-        <Edificio key={`d${i}`} X={2100} z1={z1 as number} z2={z2 as number} h={h as number} color={c as string} i={i + 4} modo={modo} tipo="oficina" />)}
-      {tiendas.slice().reverse().map(([z1, z2, h, c, nombre, col], i) => (
+/** Tiendas a la izquierda de la calle (fachada, toldo a rayas y nombre pintado en perspectiva). */
+type Tienda = [number, number, number, string, string, string];
+const Tiendas: React.FC<{ modo: Modo; tiendas: Tienda[] }> = ({ modo, tiendas }) => (
+  <g>
+    {tiendas.slice().reverse().map(([z1, z2, h, c, nombre, col], i) => (
         <g key={i}>
           <Edificio X={-700} z1={z1} z2={z2} h={h} color={c} i={i} modo={modo} tipo="tienda" />
           {modo === "base" && nombre && <>
@@ -523,7 +655,22 @@ const Comercial: React.FC<{ modo: Modo }> = ({ modo }) => {
           </>}
           {modo === "luces" && nombre && <Q p={enMuro(-700, z1 + (z2 - z1) * 0.12, z1 + (z2 - z1) * 0.32, 0, 780)} fill={LUZ} sw={3} op={0.85} />}
         </g>
-      ))}
+    ))}
+  </g>
+);
+
+const COMERCIAL_DER: [number, number, number, string][] = [[3, 5, 2400, "#CFD8DC"], [5, 9, 2000, "#E8D9C0"], [9, 40, 2600, "#D9C7A8"]];
+const Comercial: React.FC<{ modo: Modo }> = ({ modo }) => {
+  const tiendas: Tienda[] = [
+    [0.6, 1.35, 2300, "#D9C7A8", "", "#7E57C2"], [1.35, 2.5, 2300, "#E8D9C0", "FARMACIA", "#43A047"], [2.5, 3.7, 2000, "#F5F0E6", "ABARROTES", "#E53935"],
+    [3.7, 5.3, 2500, "#D9C7A8", "TACOS", "#F28C28"], [5.3, 8, 2100, "#CFD8DC", "PAPELERÍA", "#3E8ED0"], [8, 40, 2300, "#E8D9C0", "", "#7E57C2"],
+  ];
+  return (
+    <g>
+      {modo === "base" && <Q p={frontal(-700, 2100, 40, 0, 2000)} fill="#B4BCC4" sw={2} />}
+      {COMERCIAL_DER.slice().reverse().map(([z1, z2, h, c], i) =>
+        <Edificio key={`d${i}`} X={2100} z1={z1 as number} z2={z2 as number} h={h as number} color={c as string} i={i + 4} modo={modo} tipo="oficina" />)}
+      <Tiendas modo={modo} tiendas={tiendas} />
       <CarroAtras X={1150} z={2.6} color="#3E8ED0" luces={modo === "luces"} />
     </g>
   );
@@ -816,13 +963,14 @@ const Cruce: React.FC<{ modo: Modo; sinCarro?: boolean }> = ({ modo, sinCarro })
 const sinColor = (a: [number, number, number, string][]) => a.map(([z1, z2, h]) => [z1, z2, h] as [number, number, number]);
 const PROYECTORES: Record<Lugar, Proyectores> = {
   colonia: { casasDer: { X: 2100, tramos: sinColor(COLONIA_DER) }, postes: COLONIA_POSTES.map((z) => [230, z, 3300]) },
+  coloniaB: { casasDer: { X: 2100, tramos: sinColor(COLONIA_B_DER) }, postes: COLONIA_POSTES.map((z) => [230, z, 3300]) },
   comercial: { casasDer: { X: 2100, tramos: sinColor(COMERCIAL_DER) } },
   parque: { postes: PARQUE_POSTES.map(([X, z]) => [X, z, 2900]), arboles: PARQUE_ARBOLES.map(([X, z]) => [X, z, 1900]) },
   juzgado: { postes: [[-1150, 3.0, 1500], [2230, 3.0, 1500]] },
   cruce: { casasDer: { X: 2100, tramos: sinColor(CRUCE_DER) }, postes: [[190, 2.3, 1250]] },
 };
 
-const LUGARES: Record<Lugar, React.FC<{ modo: Modo; t?: number; letrero?: string }>> = { colonia: Colonia, comercial: Comercial, parque: Parque, juzgado: Juzgado, cruce: Cruce };
+const LUGARES: Record<Lugar, React.FC<{ modo: Modo; t?: number; letrero?: string }>> = { colonia: Colonia, coloniaB: (p) => <Colonia {...p} variante="b" />, comercial: Comercial, parque: Parque, juzgado: Juzgado, cruce: Cruce };
 
 /**
  * Piso mojado (atmósfera nueva, lluvia): el cielo y las fachadas se reflejan en el piso, estirados hacia abajo

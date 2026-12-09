@@ -1,5 +1,9 @@
 import React from "react";
-import { Composition } from "remotion";
+import { Composition, staticFile } from "remotion";
+import { fijarRutaPublica } from "../src/recursos";
+
+// logos e imágenes de public/ que usan los escenarios
+fijarRutaPublica(staticFile);
 import { VideoDerecho, duracionTotal } from "./VideoDerecho";
 import guion from "../guion.json";
 import duraciones from "../src/duraciones.json";
