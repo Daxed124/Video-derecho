@@ -1,5 +1,5 @@
 import React from "react";
-import { rutaPublica } from "../recursos";
+import { LOGOS } from "../logos";
 import { Personaje } from "../personajes";
 import { K, SW, Texto, MARCA } from "./base";
 import type { Capa } from "./interiores";
@@ -492,7 +492,7 @@ const LetreroEnMuro: React.FC<{ X: number; zc: number; h: number; lado: number; 
   const ax = (sg * (o1[0] - o0[0])) / (2 * e * ZU), ay = (sg * (o1[1] - o0[1])) / (2 * e * ZU);
   return (
     <g transform={`matrix(${ax} ${ay} 0 ${1 / zc} ${ox} ${oy})`}>
-      <image href={rutaPublica(src)} x={-lado / 2} y={-lado / 2} width={lado} height={lado} />
+      <image href={src} x={-lado / 2} y={-lado / 2} width={lado} height={lado} />
     </g>
   );
 };
@@ -536,7 +536,7 @@ const EscuelaIndustrial: React.FC<{ modo: Modo; X: number; z1: number; z2: numbe
     );
   };
   const ventanales = [0, 1, 2].flatMap((p) => cols.map(([a, b], k) => (p === 0 && k === 0 ? null : ventanal(a, b, p * PISO + 230, p * PISO + 960, `${p}-${k}`))));
-  const emblema = <LetreroEnMuro X={X} zc={zE} h={2050} lado={1150} src="logos/cicaju-3d.png" />;
+  const emblema = <LetreroEnMuro X={X} zc={zE} h={2050} lado={1150} src={LOGOS.cicaju3d} />;
   const lamp = ([z, h]: [number, number], i: number) => {
     const Xo = X + fuera * 260;
     const [a, b, c] = [P(X, z, h + 120), P(Xo, z, h + 160), P(Xo, z, h + 40)];

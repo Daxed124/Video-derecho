@@ -8,7 +8,7 @@ Logos en `public/logos/` (cópialos al `public/` del proyecto Remotion, igual qu
 | `cicaju-3d.png` | Escuela CICAJU: emblema a color en relieve en la torre de concreto |
 | `canal-sticker.png` | Calcomanía en la tapa de la laptop del despacho (logo del canal) |
 
-`remotion/Root.tsx` llama a `fijarRutaPublica(staticFile)` (de `src/recursos.ts`) para que los escenarios encuentren esos archivos.
+Los escenarios usan `src/logos.ts`, con los logos **incrustados** (data URI): así el render nunca deja un hueco de imagen rota si no alcanza a cargar un archivo. Si cambias un logo en `public/logos/`, regenera `src/logos.ts`.
 
 ## Despacho (`tipo="despacho"`)
 - Muro de madera café de piso a techo, con listones, y el emblema de PLM al centro; dos ventanas altas a los lados.
@@ -22,3 +22,9 @@ Logos en `public/logos/` (cópialos al `public/` del proyecto Remotion, igual qu
 
 ## Acercamiento por escena
 En `guion.json`, `"zoom": [escalaInicial, escalaFinal, yCentro]` acerca la cámara (pasa en 5 s). Para ganchos: `[1.55, 1.4, 1500]` deja a los personajes en primer plano.
+
+## Fiscalía (`tipo="fiscalia"`)
+- Letrero institucional: placa azul marino con filete dorado y balanza (sin nombre de institución).
+- Ventana de aluminio con persianas y cordón detrás del escritorio del MP; silla de oficina de malla.
+- Escritorio metálico con cubierta, pedestal de cajones y expedientes color manila con pestañas encima.
+- El monitor (aquí y en cualquier escritorio) se ve **por detrás**: la pantalla mira a quien está sentado.

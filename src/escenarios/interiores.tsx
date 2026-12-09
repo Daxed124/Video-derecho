@@ -1,5 +1,5 @@
 import React from "react";
-import { rutaPublica } from "../recursos";
+import { LOGOS } from "../logos";
 import { K, SW, P3, Caja, Cuarto3D, LamparaTecho, muro, frente, plano, pts, Balanza, Texto, Reloj, MARCA } from "./base";
 
 /**
@@ -46,8 +46,10 @@ const Silla: React.FC<{ X: number; z: number; color?: string; ancho?: number; al
 const Monitor: React.FC<{ X: number; z: number; h: number }> = ({ X, z, h }) => (
   <g>
     <Q p={frente(X - 40, X + 40, z, h, h + 120)} fill="#2B2B2B" sw={2} />
+    {/* monitor visto por detrás: la pantalla mira a quien está en el escritorio */}
     <Q p={frente(X - 260, X + 260, z, h + 120, h + 440)} fill="#2B2B2B" />
-    <Q p={frente(X - 230, X + 230, z, h + 145, h + 415)} fill="#3E8ED0" sw={2} />
+    <Q p={frente(X - 200, X + 200, z - 0.002, h + 170, h + 390)} fill="#3A3F46" sw={2} />
+    {[0, 1, 2, 3].map((k) => <Q key={k} p={frente(X - 120, X + 120, z - 0.003, h + 200 + k * 40, h + 212 + k * 40)} fill="#22262B" sw={0} />)}
   </g>
 );
 const Pila: React.FC<{ X: number; z: number; h: number; n?: number }> = ({ X, z, h, n = 4 }) => (
@@ -171,7 +173,7 @@ export const Despacho: React.FC<{ capa: Capa }> = ({ capa }) => {
             })}
             <Q p={frente(-400, 400, z - 0.0005, 0, 60)} fill="#2E1C10" sw={2} />
             <circle cx={cx} cy={cy} r={t * 0.52} fill="#FFD98A" opacity={0.12} />
-            <image href={rutaPublica("logos/plm-3d.png")} x={cx - t / 2} y={cy - t / 2} width={t} height={t} />
+            <image href={LOGOS.plm3d} x={cx - t / 2} y={cy - t / 2} width={t} height={t} />
           </g>
         );
       })()}
@@ -285,7 +287,7 @@ export const Despacho: React.FC<{ capa: Capa }> = ({ capa }) => {
       <Q p={frente(272, 548, 1.6, 306, 486)} fill="#B4BAC0" sw={3} />
       <Q p={frente(286, 534, 1.599, 318, 474)} fill="#C7CDD3" sw={0} />
       <Q p={frente(272, 548, 1.598, 306, 318)} fill="#8E969E" sw={0} />
-      {(() => { const [x, y] = P3(410, 1.597, 396); const t = 120 / 1.597; return <image href={rutaPublica("logos/canal-sticker.png")} x={x - t / 2} y={y - t / 2} width={t} height={t} />; })()}
+      {(() => { const [x, y] = P3(410, 1.597, 396); const t = 120 / 1.597; return <image href={LOGOS.canal} x={x - t / 2} y={y - t / 2} width={t} height={t} />; })()}
       {(() => { const [a, b] = [P3(300, 1.597, 460), P3(360, 1.597, 330)]; return <line x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#FFFFFF" strokeWidth={5} opacity={0.35} />; })()}
       {(() => { const z = 1.6, X = -560; return <g>
         <Q p={plano(X - 70, X + 70, z - 0.03, z + 0.03, 292)} fill="#C9A227" sw={2} />
@@ -401,8 +403,12 @@ export const Fiscalia: React.FC<{ capa: Capa }> = ({ capa }) => {
     <g>
       <Cuarto3D zf={ZF} H={HF} pared="#CFD8DC" lados="#BAC6CB" techo="#E3E8EA" piso="#A7A9AC" lineaPiso="#8C8E91" losas />
       <Q p={frente(-1050, -150, ZF - 0.01, 430, 930)} fill="#C98F5A" sw={SW} />
-      <Q p={frente(-200, 200, ZF - 0.01, 1050, 1250)} fill="#1E2A44" />
-      <TextoEn X={0} z={ZF - 0.011} h={1110} t="FISCALÍA" s={90} c="#E0B43A" />
+      {/* letrero institucional: placa azul marino con canto, filete dorado y balanza */}
+      <Q p={frente(-330, 350, ZF - 0.009, 1000, 1290)} fill="#0F1626" sw={0} />
+      <Q p={frente(-345, 335, ZF - 0.01, 1015, 1305)} fill="#1E2A44" sw={SW} />
+      {(() => { const [a, b] = [P3(-322, ZF - 0.0113, 1037), P3(312, ZF - 0.0113, 1283)]; return <rect x={a[0]} y={b[1]} width={b[0] - a[0]} height={a[1] - b[1]} fill="none" stroke="#E0B43A" strokeWidth={3} />; })()}
+      {(() => { const [x, y] = P3(-235, ZF - 0.0114, 1165); return <Balanza x={x} y={y} s={0.3} color="#E0B43A" />; })()}
+      <TextoEn X={60} z={ZF - 0.011} h={1125} t="FISCALÍA" s={88} c="#E0B43A" />
       {[[-990, 520, -3], [-760, 560, 2], [-530, 500, -2], [-880, 720, 3], [-620, 730, -1], [-400, 700, 2]].map(([X, h], i) => (
         <g key={i}>
           <Q p={frente(X, X + 170, ZF - 0.012, h, h + 190)} fill="#FFFFFF" sw={2} />
@@ -410,9 +416,19 @@ export const Fiscalia: React.FC<{ capa: Capa }> = ({ capa }) => {
         </g>
       ))}
       <polyline points={pts([P3(-900, ZF - 0.014, 680), P3(-680, ZF - 0.014, 720), P3(-800, ZF - 0.014, 880), P3(-460, ZF - 0.014, 860)])} fill="none" stroke="#E53935" strokeWidth={4} />
-      <Q p={frente(100, 900, ZF - 0.01, 430, 930)} fill="#F2E9D0" sw={SW} />
-      {Array.from({ length: 10 }).map((_, i) => <Linea key={i} a={P3(100, ZF - 0.012, 460 + i * 48)} b={P3(900, ZF - 0.012, 460 + i * 48)} c="#B9B09A" w={5} />)}
-      <TextoEn X={640} z={ZF - 0.013} h={890} t={MARCA} s={70} c="#A89A78" />
+      {/* ventana de aluminio con persianas (detrás del escritorio del MP), con cordón */}
+      <Q p={frente(80, 920, ZF - 0.009, 410, 950)} fill="#C7CDD3" sw={SW} />
+      <Q p={frente(100, 900, ZF - 0.01, 430, 930)} fill="#BFE0F2" sw={2} />
+      {Array.from({ length: 14 }).map((_, i) => (
+        <g key={i}>
+          <Q p={frente(104, 896, ZF - 0.011, 440 + i * 34, 466 + i * 34)} fill={i % 2 ? "#F2E9D0" : "#EBE1C6"} sw={1.5} />
+          <Linea a={P3(104, ZF - 0.012, 444 + i * 34)} b={P3(896, ZF - 0.012, 444 + i * 34)} c="#D4C9AA" w={2} />
+        </g>
+      ))}
+      <Q p={frente(100, 900, ZF - 0.012, 905, 930)} fill="#D9D2C5" sw={2} />
+      {[300, 700].map((X) => <Linea key={X} a={P3(X, ZF - 0.013, 440)} b={P3(X, ZF - 0.013, 905)} c="#B9B09A" w={2} />)}
+      <Linea a={P3(860, ZF - 0.014, 905)} b={P3(860, ZF - 0.014, 600)} c="#9A948A" w={2} />
+      {(() => { const [x, y] = P3(860, ZF - 0.014, 595); return <circle cx={x} cy={y} r={6} fill="#9A948A" stroke={K} strokeWidth={1.5} />; })()}
       {[[1050, 1490], [-1490, -1100]].map(([a, b], k) => (
         <g key={k}>
           <Caja X1={a} X2={b} z1={k ? 2.2 : 2.55} z2={(k ? 2.2 : 2.55) + 0.4} h2={850} frenteC="#9AA3AD" tapaC="#B4BCC4" ladoC="#8A929B" />
@@ -427,15 +443,53 @@ export const Fiscalia: React.FC<{ capa: Capa }> = ({ capa }) => {
       <Q p={muro(1500, 1.3, 1.9, 0, 880)} fill="#8A929B" />
       <Q p={muro(1500, 1.4, 1.8, 450, 700)} fill="#CFE6F5" sw={2} />
       {[1.3, 2.2].map((z) => <g key={z}><LamparaTecho X={-500} z={z} H={HF} larga /><LamparaTecho X={600} z={z} H={HF} larga /></g>)}
-      <Q p={frente(200, 560, 2.1, 280, 800)} fill="#2B2B2B" />
+      {/* silla de oficina del MP: respaldo de malla con marco, cabecera y brazos */}
+      {(() => {
+        const z = 2.12;
+        const [x0, yb] = P3(290, z, 330), [x1] = P3(550, z, 330), [, yt] = P3(420, z, 700);
+        const w = x1 - x0, hgt = yb - yt;
+        return (
+          <g>
+            <rect x={x0} y={yt} width={w} height={hgt} rx={w * 0.22} fill="#2B2F33" stroke={K} strokeWidth={SW} />
+            <rect x={x0 + w * 0.09} y={yt + hgt * 0.08} width={w * 0.82} height={hgt * 0.84} rx={w * 0.18} fill="#3E444C" stroke="#22262B" strokeWidth={2} />
+            {Array.from({ length: 7 }).map((_, k) => <line key={k} x1={x0 + w * 0.12} y1={yt + hgt * (0.16 + k * 0.11)} x2={x1 - w * 0.12} y2={yt + hgt * (0.16 + k * 0.11)} stroke="#2B2F33" strokeWidth={1.5} />)}
+            {Array.from({ length: 6 }).map((_, k) => <line key={`v${k}`} x1={x0 + w * (0.2 + k * 0.12)} y1={yt + hgt * 0.1} x2={x0 + w * (0.2 + k * 0.12)} y2={yb - hgt * 0.08} stroke="#2B2F33" strokeWidth={1.2} />)}
+            {[-1, 1].map((sg) => <rect key={sg} x={sg < 0 ? x0 - w * 0.16 : x1 + w * 0.02} y={yb - hgt * 0.12} width={w * 0.14} height={hgt * 0.06} rx={4} fill="#22262B" stroke={K} strokeWidth={2} />)}
+          </g>
+        );
+      })()}
     </g>
   );
   if (capa === "medio") return (
     <g>
-      <Caja X1={-50} X2={950} z1={1.62} z2={1.85} h2={270} frenteC="#8A929B" tapaC="#B4BCC4" ladoC="#6C747D" />
-      <Monitor X={820} z={1.76} h={270} />
-      <Pila X={-100} z={1.66} h={270} n={3} />
-      <Q p={plano(150, 330, 1.66, 1.74, 272)} fill="#F5F0E6" sw={2} />
+      {/* escritorio metálico de oficina: cubierta con canto, pedestal de cajones con jaladeras y panel frontal */}
+      <Caja X1={-50} X2={950} z1={1.62} z2={1.85} h2={258} frenteC="#8A929B" tapaC="#B4BCC4" ladoC="#6C747D">
+        <Q p={frente(-50, 950, 1.619, 0, 30)} fill="#5E666F" sw={2} />
+        <Q p={frente(640, 930, 1.6195, 40, 245)} fill="#7C848C" sw={2.5} />
+        {[0, 1, 2].map((k) => {
+          const h1 = 48 + k * 66, h2 = h1 + 58;
+          const [hx, hy] = P3(785, 1.6185, (h1 + h2) / 2);
+          return (
+            <g key={k}>
+              <Q p={frente(654, 916, 1.619, h1, h2)} fill="#9AA3AD" sw={2} />
+              <rect x={hx - 24} y={hy - 4} width={48} height={8} rx={4} fill="#DDE1E5" stroke={K} strokeWidth={2} />
+            </g>
+          );
+        })}
+        <Q p={frente(-30, 620, 1.6195, 40, 245)} fill="#828A93" sw={2.5} />
+        <TextoEn X={290} z={1.619} h={130} t={MARCA} s={38} c="#6C747D" />
+      </Caja>
+      <Caja X1={-80} X2={980} z1={1.6} z2={1.87} h1={258} h2={285} frenteC="#5E666F" tapaC="#C7CDD3" ladoC="#4A5058" sw={3} />
+      <Monitor X={820} z={1.76} h={285} />
+      {/* expedientes: carpetas color manila con pestañas, encima del escritorio */}
+      {[0, 1, 2, 3].map((k) => (
+        <g key={k}>
+          <Caja X1={40 + (k % 2) * 14} X2={330 + (k % 2) * 14} z1={1.66} z2={1.78} h1={286 + k * 26} h2={308 + k * 26} frenteC={["#E8C77A", "#D9B25C", "#E8C77A", "#CFA24E"][k]} tapaC="#F2D99A" sw={2} />
+          <Q p={frente(250 + (k % 2) * 14, 320 + (k % 2) * 14, 1.659, 300 + k * 26, 318 + k * 26)} fill={["#E53935", "#3E8ED0", "#43A047", "#F28C28"][k]} sw={1.5} />
+        </g>
+      ))}
+      <Q p={plano(400, 580, 1.66, 1.76, 287)} fill="#F5F0E6" sw={2} />
+      <Q p={plano(420, 600, 1.67, 1.77, 290)} fill="#FFFFFF" sw={2} />
     </g>
   );
   return (
