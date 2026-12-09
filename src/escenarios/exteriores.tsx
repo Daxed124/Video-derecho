@@ -725,6 +725,54 @@ const Banca: React.FC<{ X: number; z1: number; z2: number; lado?: -1 | 1 }> = ({
 
 const PARQUE_ARBOLES: [number, number][] = [[-1500, 14], [1900, 12], [-1000, 10], [1300, 9], [-1300, 7], [1700, 6], [-1600, 3.6], [1900, 3.2], [-1700, 1.9]];
 const PARQUE_POSTES: [number, number][] = [[-850, 10], [1100, 4.5], [-850, 2]];
+
+/* ---------- detalles de ambiente para exteriores ---------- */
+/** Elipse en el piso (radio en X de mundo y en z), a la altura h. */
+const elipsePiso = (X: number, z: number, rx: number, rz: number, h = 0, n = 28) =>
+  pts(Array.from({ length: n }, (_, k) => { const a = (k / n) * Math.PI * 2; return P(X + Math.cos(a) * rx, z + Math.sin(a) * rz, h); }));
+/** Fuente de cantera con taza central y chorros de agua animados. */
+const Fuente: React.FC<{ X: number; z: number; t: number }> = ({ X, z, t }) => {
+  const rz = 0.28;
+  return (
+    <g>
+      <polygon points={elipsePiso(X, z, 420, rz, 0)} fill="#BFB4A2" stroke={K} strokeWidth={3} />
+      <polygon points={elipsePiso(X, z, 420, rz, 150)} fill="#D9CFBF" stroke={K} strokeWidth={3} />
+      <polygon points={elipsePiso(X, z, 360, rz * 0.85, 152)} fill="#5DADE2" stroke={K} strokeWidth={2} />
+      {[0, 1].map((k) => { const u = ((t / 40 + k / 2) % 1); return <polygon key={k} points={elipsePiso(X, z, 120 + u * 220, rz * (0.3 + u * 0.5), 154)} fill="none" stroke="#FFFFFF" strokeWidth={2} opacity={0.7 * (1 - u)} />; })}
+      {(() => { const [a, b] = [P(X, z, 150), P(X, z, 620)]; const w = Math.max(6, 70 * f(z)); return <rect x={a[0] - w / 2} y={b[1]} width={w} height={a[1] - b[1]} fill="#D9CFBF" stroke={K} strokeWidth={3} />; })()}
+      <polygon points={elipsePiso(X, z, 170, rz * 0.4, 620)} fill="#D9CFBF" stroke={K} strokeWidth={3} />
+      {Array.from({ length: 6 }).map((_, k) => {
+        const a = (k / 6) * Math.PI * 2;
+        const pts2 = Array.from({ length: 8 }, (_, q) => { const u = q / 7; return P(X + Math.cos(a) * (60 + u * 240), z + Math.sin(a) * rz * 0.6 * u, 700 + Math.sin(u * Math.PI) * 140 - u * 540); });
+        return <polyline key={k} points={pts(pts2)} fill="none" stroke="#BFE6FA" strokeWidth={Math.max(2, 22 * f(z))} strokeLinecap="round" opacity={0.85 + Math.sin(t / 3 + k) * 0.1} />;
+      })}
+    </g>
+  );
+};
+/** Bote de basura verde de parque. */
+const Basurero: React.FC<{ X: number; z: number }> = ({ X, z }) => {
+  const [a, b] = [P(X, z, 0), P(X, z, 420)]; const w = Math.max(8, 160 * f(z));
+  return (
+    <g>
+      <rect x={a[0] - w / 2} y={b[1]} width={w} height={a[1] - b[1]} rx={w * 0.12} fill="#2E7D4F" stroke={K} strokeWidth={3} />
+      <rect x={a[0] - w * 0.6} y={b[1] - w * 0.15} width={w * 1.2} height={w * 0.2} rx={w * 0.06} fill="#25643F" stroke={K} strokeWidth={2.5} />
+      {[0.3, 0.55, 0.8].map((u) => <line key={u} x1={a[0] - w * 0.35} y1={b[1] + (a[1] - b[1]) * u} x2={a[0] + w * 0.35} y2={b[1] + (a[1] - b[1]) * u} stroke="#25643F" strokeWidth={2} />)}
+    </g>
+  );
+};
+/** Macetón de cantera con arbusto redondo. */
+const Maceton: React.FC<{ X: number; z: number }> = ({ X, z }) => {
+  const [a, b] = [P(X, z, 0), P(X, z, 380)]; const w = Math.max(10, 380 * f(z));
+  return (
+    <g>
+      <rect x={a[0] - w / 2} y={b[1]} width={w} height={a[1] - b[1]} fill="#D4C3A3" stroke={K} strokeWidth={3} />
+      <rect x={a[0] - w * 0.56} y={b[1] - 6} width={w * 1.12} height={12} fill="#E6D7BC" stroke={K} strokeWidth={2} />
+      <ellipse cx={a[0]} cy={b[1] - w * 0.32} rx={w * 0.55} ry={w * 0.42} fill="#4E9A4A" stroke={K} strokeWidth={3} />
+      <ellipse cx={a[0] - w * 0.18} cy={b[1] - w * 0.45} rx={w * 0.2} ry={w * 0.14} fill="#5DAE55" />
+    </g>
+  );
+};
+
 const Parque: React.FC<{ modo: Modo; t?: number }> = ({ modo, t = 0 }) => (
   <g>
     {modo === "base" && <>
@@ -733,6 +781,8 @@ const Parque: React.FC<{ modo: Modo; t?: number }> = ({ modo, t = 0 }) => (
       {PARQUE_ARBOLES.map(([X, z], i) => <Arbol key={i} X={X} z={z} t={t} c={i % 2 ? "#5DAE55" : "#4E9A4A"} />)}
       <Banca X={-760} z1={2.6} z2={3.4} lado={-1} />
       <Banca X={960} z1={2.8} z2={3.6} lado={1} />
+      <Basurero X={-620} z={2.35} />
+      <Fuente X={2000} z={4.3} t={t} />
     </>}
     {PARQUE_POSTES.map(([X, z], i) => <Poste key={z} X={X} z={z} h={2900} calle={i % 2 ? -1 : 1} modo={modo} />)}
   </g>
@@ -743,7 +793,7 @@ const Parque: React.FC<{ modo: Modo; t?: number }> = ({ modo, t = 0 }) => (
 /** letrero: nombre de la institución. Vacío por defecto: solo se pone si el usuario lo confirma.
  *  Edificio neoclásico simétrico al fondo de una plaza: cuerpo central con pórtico de 6 columnas sobre basamento,
  *  alas iguales de cantera, calle transversal y jardines. */
-const Juzgado: React.FC<{ modo: Modo; letrero?: string }> = ({ modo, letrero }) => {
+const Juzgado: React.FC<{ modo: Modo; letrero?: string; t?: number }> = ({ modo, letrero, t = 0 }) => {
   const ZP = 3.5;            // frente del pórtico (columnas)
   const ZM = 3.8;            // muro del edificio
   const B = 160;             // altura del basamento (piso del pórtico)
@@ -870,6 +920,13 @@ const Juzgado: React.FC<{ modo: Modo; letrero?: string }> = ({ modo, letrero }) 
       <Arbol X={-2600} z={3.1} s={0.9} />
       <Arbol X={3900} z={3.1} s={0.9} c="#5DAE55" />
       <Farola X={-1150} z={3.0} modo={modo} /><Farola X={2230} z={3.0} modo={modo} />
+      {/* macetones a los lados de la escalinata y gente llegando al juzgado (ambiente) */}
+      <Maceton X={-760} z={3.25} /><Maceton X={1840} z={3.25} />
+      {([["lex", 120, 3.3, false], ["testigoMujer", 1180, 3.35, true]] as [string, number, number, boolean][]).map(([q, X, z, esp], k) => {
+        const [px, py] = P(X, z, 0);
+        const pos = enCalle(px, py);
+        return <Personaje key={q} quien={q} x={pos.x} y={pos.y + Math.sin(t / (20 + k * 6) + k) * 1.2} escala={pos.escala} pose={k ? "sosteniendo" : "parado"} cara="neutral" espejo={esp} parpadeo={(t + k * 31) % 90 < 4 ? 1 : 0} />;
+      })}
     </g>
   );
 };
@@ -937,7 +994,7 @@ const Semaforo: React.FC<{ X: number; z: number; hasta: number; modo: Modo }> = 
 };
 
 const CRUCE_DER: [number, number, number, string][] = [[3.4, 7, 2100, "#C9A0DC"], [7, 40, 2500, "#B4BCC4"]];
-const Cruce: React.FC<{ modo: Modo; sinCarro?: boolean }> = ({ modo, sinCarro }) => {
+const Cruce: React.FC<{ modo: Modo; sinCarro?: boolean; t?: number }> = ({ modo, sinCarro, t = 0 }) => {
   const z1 = 2.4, z2 = 3.4; // calle transversal
   const izq: [number, number, number, string][] = [[0.6, z1, 2300, "#B5533C"], [z2, 6, 2000, "#7FB7A4"], [6, 40, 2200, "#E8D9C0"]];
   const der = CRUCE_DER;
@@ -950,6 +1007,8 @@ const Cruce: React.FC<{ modo: Modo; sinCarro?: boolean }> = ({ modo, sinCarro })
         <Q p={frontal(-4000, -700, z2, 0, 1900)} fill="#C98F5A" sw={3} />
         {Array.from({ length: 7 }).map((_, i) => <Q key={i} p={enPisoQ(330 + i * 200, 430 + i * 200, 1.75, 2.25)} fill="#F5F0E6" sw={0} />)}
       </>}
+      {/* auto que pasa por la calle transversal (ambiente) */}
+      {modo === "base" && (() => { const u = ((t / 210) % 1 + 1) % 1; return u < 0.6 ? <CarroLado X={-4200 + u * 16000} z={2.9} color="#E57A5A" /> : null; })()}
       {der.slice().reverse().map(([a, b, h, c], i) => <Edificio key={`d${i}`} X={2100} z1={a} z2={b} h={h} color={c} i={i + 2} modo={modo} tipo="oficina" />)}
       {izq.slice().reverse().map(([a, b, h, c], i) => <Edificio key={`i${i}`} X={-700} z1={a} z2={b} h={h} color={c} i={i} modo={modo} tipo="oficina" />)}
       {modo === "base" && <SenalAlto X={1690} z={3.6} />}

@@ -38,3 +38,8 @@ En `guion.json`, `"zoom": [escalaInicial, escalaFinal, yCentro]` acerca la cáma
 
 ## Aula (`tipo="aula"`)
 - Duela, lámparas de techo, ventanales con luz que entra (muro izquierdo), tablero de avisos y puerta con letrero de salida (muro derecho).
+
+## Exteriores: ambiente
+- Parque: fuente de cantera con chorros animados y bote de basura junto a la banca.
+- Juzgado: macetones a los lados de la escalinata y dos personas llegando (respiran y parpadean).
+- Cruce: un auto que pasa de vez en cuando por la calle transversal (sale de detrás de los edificios).
