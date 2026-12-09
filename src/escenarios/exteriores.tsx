@@ -1007,8 +1007,6 @@ const Cruce: React.FC<{ modo: Modo; sinCarro?: boolean; t?: number }> = ({ modo,
         <Q p={frontal(-4000, -700, z2, 0, 1900)} fill="#C98F5A" sw={3} />
         {Array.from({ length: 7 }).map((_, i) => <Q key={i} p={enPisoQ(330 + i * 200, 430 + i * 200, 1.75, 2.25)} fill="#F5F0E6" sw={0} />)}
       </>}
-      {/* auto que pasa por la calle transversal (ambiente) */}
-      {modo === "base" && (() => { const u = ((t / 210) % 1 + 1) % 1; return u < 0.6 ? <CarroLado X={-4200 + u * 16000} z={2.9} color="#E57A5A" /> : null; })()}
       {der.slice().reverse().map(([a, b, h, c], i) => <Edificio key={`d${i}`} X={2100} z1={a} z2={b} h={h} color={c} i={i + 2} modo={modo} tipo="oficina" />)}
       {izq.slice().reverse().map(([a, b, h, c], i) => <Edificio key={`i${i}`} X={-700} z1={a} z2={b} h={h} color={c} i={i} modo={modo} tipo="oficina" />)}
       {modo === "base" && <SenalAlto X={1690} z={3.6} />}
