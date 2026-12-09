@@ -20,6 +20,6 @@ export const RemotionRoot: React.FC = () => (
     fps={30}
     width={1080}
     height={1920}
-    defaultProps={{ escenas: (guion as any).escenas, duraciones: duraciones as any, visemas: visemas as any }}
+    defaultProps={{ escenas: (guion as any).escenas, duraciones: duraciones as any, visemas: visemas as any, sonidos: (guion as any).sonidos !== false, musica: (guion as any).musica ?? false }}
   />
 );

@@ -43,9 +43,10 @@ export const escalaCamara = (frame: number, o: { enfasis?: number[]; golpes?: nu
   for (const e of enfasis) s += 0.035 * easeInOut((frame - e) / 26);
   return Math.min(s, 1.14);
 };
-export const CamaraViva: React.FC<{ frame: number; enfasis?: number[]; golpes?: number[]; centro?: [number, number]; children: React.ReactNode }> = ({ frame, enfasis, golpes, centro = [540, 1150], children }) => {
+/** `intensidad` 0–1: cuánto acerca. Tablas, bloques y citas usan 0.2 para que nada se salga del cuadro ni suba al título. */
+export const CamaraViva: React.FC<{ frame: number; enfasis?: number[]; golpes?: number[]; centro?: [number, number]; intensidad?: number; children: React.ReactNode }> = ({ frame, enfasis, golpes, centro = [540, 1150], intensidad = 1, children }) => {
   if (!animacionViva()) return <>{children}</>;
-  const s = escalaCamara(frame, { enfasis, golpes });
+  const s = 1 + (escalaCamara(frame, { enfasis, golpes }) - 1) * intensidad;
   const [cx, cy] = centro;
   // deriva lateral muy lenta para que nunca se vea congelado
   const dx = Math.sin(frame / 70) * 6;

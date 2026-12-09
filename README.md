@@ -175,6 +175,10 @@ npx remotion render VideoDerecho out/video.mp4 --codec=h264
 
 **Boca sincronizada:** con los mp3 listos, `python voces-kit/visemas.py guion.json public/audio` → `src/visemas.json` (obligatorio: si no hay audio, déjalo con `{}`). `Root.tsx` lo lee y el compositor le pasa a cada escena su pista: en `clase` mueve la boca de quien habla; en `explicacion`, `requisitos` y `comparacion`, la de Lex; en `exterior`, la del personaje con `habla: true`. Cabeza y manos también siguen la voz.
 
+**Sonidos:** `remotion/Sonido.tsx` pone solo el ambiente en exteriores (calle, parque, noche, lluvia; los interiores van sin ruido de fondo) y los efectos, a tiempo con la animación (subrayado de citas, gis, pasos, títulos, bloques, filas de tabla, dato pro, mazo, golpe, choque, vidrio, claxon, acierto, error, pregunta, cierre). `"sonidos": false` en el guion apaga todo; en una escena, apaga sus efectos. Volúmenes en `VOLUMEN`. Los mp3 se crean con `python scripts/sonidos.py` (síntesis propia, sin licencias de terceros).
+
+**Música:** `remotion/Musica.tsx` pone una pieza original bajo la voz. En el guion: `"musica": "tranquila"`, `"curiosa"`, `"tension"`, `"alegre"`, `"urbana"`, `"documental"`, `"cumbia"`, `"misterio"`, o un archivo de `public/` (sin ese campo no hay música). Se componen con `python scripts/musica.py` (sintetizadas, sin muestras ni grabaciones de terceros).
+
 **Firma escondida:** `MARCA` en `src/escenarios/base.tsx` (`@entiendetuderecho`) va discreta dentro de los escenarios: frente del escritorio del despacho, estrado de la sala, gis en el pizarrón del aula, pizarrón de la fiscalía, piso del neutro y esténcil en la banqueta de los exteriores. Sirve para reconocer los videos si alguien los resube.
 
 Demos: `salida/demo-plantillas.gif` (mini video hecho solo con plantillas), `salida/demo-parque.gif` (parque vivo de día, noche y lluvia).

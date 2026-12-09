@@ -6,14 +6,18 @@
 import React from "react";
 import { AbsoluteFill, Audio, Sequence, Series, staticFile, useCurrentFrame, useVideoConfig, interpolate } from "remotion";
 import { EscenaDeGuion, EscenaGuion, Aviso } from "../src/plantillas";
+import { Sonidos } from "./Sonido";
+import { Musica } from "./Musica";
 
 export interface PropsVideo {
   escenas: EscenaGuion[];
   /** segundos por escena (src/duraciones.json) */
   duraciones: Record<string, number>;
-  musica?: string; // ej. "musica.mp3" en public/
+  musica?: string | false; // "tranquila" | "curiosa" | "tension", o un archivo de public/
   /** src/visemas.json de voces-kit/visemas.py: boca sincronizada por escena */
   visemas?: Record<string, number[][]>;
+  /** ambiente y efectos automáticos (por defecto sí) */
+  sonidos?: boolean;
 }
 
 const Escena: React.FC<{ escena: EscenaGuion; frames: number; pista?: number[][] }> = ({ escena, frames, pista }) => {
@@ -28,7 +32,7 @@ const Escena: React.FC<{ escena: EscenaGuion; frames: number; pista?: number[][]
   );
 };
 
-export const VideoDerecho: React.FC<PropsVideo> = ({ escenas, duraciones, musica, visemas }) => {
+export const VideoDerecho: React.FC<PropsVideo> = ({ escenas, duraciones, musica, visemas, sonidos = true }) => {
   const { fps } = useVideoConfig();
   return (
     <AbsoluteFill style={{ backgroundColor: "#F7EFE3" }}>
@@ -42,7 +46,8 @@ export const VideoDerecho: React.FC<PropsVideo> = ({ escenas, duraciones, musica
           );
         })}
       </Series>
-      {musica && <Audio src={staticFile(musica)} volume={0.1} loop />}
+      {sonidos && <Sonidos escenas={escenas} cuadros={escenas.map((e) => Math.max(1, Math.round((duraciones[e.id] ?? 3) * fps)))} />}
+      {musica && <Musica nombre={musica} total={duracionTotal(escenas, duraciones, fps)} />}
       <Sequence from={0}><svg viewBox="0 0 1080 1920" style={{ position: "absolute", inset: 0 }}><Aviso /></svg></Sequence>
     </AbsoluteFill>
   );

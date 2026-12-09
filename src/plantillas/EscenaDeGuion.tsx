@@ -35,10 +35,11 @@ export const EscenaDeGuion: React.FC<{ escena: EscenaGuion; frame: number; pista
   const P = PLANTILLAS[escena.plantilla] as React.FC<any>;
   if (!P) throw new Error(`Plantilla desconocida: ${escena.plantilla}`);
   const viva = animacionViva();
+  const conGrafico = escena.plantilla === "comparacion" || escena.plantilla === "requisitos" || !!escena.props?.cita || !!escena.props?.datoPro;
   return (
     <svg viewBox="0 0 1080 1920" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
       <g transform={escena.zoom ? `translate(540 ${escena.zoom[2]}) scale(${escena.zoom[0] + (escena.zoom[1] - escena.zoom[0]) * Math.min(1, frame / 150)}) translate(-540 ${-escena.zoom[2]})` : undefined}>
-        <CamaraViva frame={frame} enfasis={escena.enfasis} golpes={golpesDe(escena)}>
+        <CamaraViva frame={frame} enfasis={escena.enfasis} golpes={golpesDe(escena)} intensidad={conGrafico ? 0.2 : 1}>
           <P frame={frame} {...voz} {...(escena.props ?? {})} texto={viva ? undefined : escena.texto} tipo={escena.tipo} />
         </CamaraViva>
       </g>
